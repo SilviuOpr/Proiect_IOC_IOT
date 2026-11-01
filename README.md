@@ -1,0 +1,163 @@
+# smartflow urban grid
+
+prototip academic pentru monitorizarea si controlul unui coridor urban cu senzori, trafic simulat, securitate si scenarii de failover.
+
+## statut fata de milestone-uri
+
+| milestone | statut | ce este demonstrabil acum | ce lipseste pentru acceptarea completa |
+|---|---|---|---|
+| m0 | finalizat | arhitectura, riscuri, senzori, segmentare si documentatie | validare formala finala a livrabilului |
+| m1 | partial | server local, interfata si modelul de retea documentat | docker, mosquitto real cu mtls, nginx, prometheus, simulator iot |
+| m2 | partial | consola de comanda, management by exception, status si audit demonstrativ | fastapi real, login, jwt, rbac si audit persistent |
+| m3 | partial | rerutare OSRM pe calea bucuresti, bulevardul saturn si strada carpatilor | vms real, glosa, radar pietoni si prag demonstrat de 200 m |
+| m4a | demonstratie frontend | evp, interlock si override simulate | comenzi backend reale, confirmare si jurnal persistent |
+| m4b | demonstratie frontend | accident si izolare senzor suspect simulate | validare telemetrie reala, redundanta si izolarea dispozitivului |
+| m4c | demonstratie frontend | failover logic si jurnal local simulate | grafana, metrici, audit persistent si masurare rto/rpo |
+| m5 | nepornit | scenariile pot fi prezentate vizual | stiva completa, atac blocat end-to-end, backup restore si raport final |
+
+concluzie: proiectul este acum un prototip frontend demonstrabil, cu partea
+de harta si rerutare reala prin OSRM. nu este inca o stiva iot operationala.
+pentru progresul cel mai valoros, urmatorul pas este m1 real: docker compose,
+mosquitto cu certificate mtls de dezvoltare, simulator si healthcheck-uri.
+
+## cerinte
+
+- windows
+- node.js instalat
+- npm disponibil in terminal
+- conexiune la internet pentru harta openstreetmap si biblioteca leaflet
+
+nu sunt necesare pachete npm externe. serverul local foloseste doar modulele incluse in node.js.
+
+## pornirea aplicatiei
+
+deschide powershell in directorul proiectului:
+
+```powershell
+cd C:\Users\Silviu\Desktop\DezvJocuriUnity\Git\Proiect_IOC_IOT
+npm start
+```
+
+serverul porneste implicit la:
+
+```text
+http://127.0.0.1:4173/
+```
+
+deschide adresa in browser. nu deschide `index.html` direct prin `file://`, deoarece tile-urile openstreetmap pot fi blocate fara un referer web valid.
+
+pentru oprirea serverului, revino in fereastra powershell si apasa `ctrl+c`.
+
+### schimbarea portului
+
+daca portul implicit este ocupat, seteaza variabila `port` inainte de pornire:
+
+```powershell
+$env:PORT=5000
+npm start
+```
+
+aplicatia va fi disponibila la `http://127.0.0.1:5000/`.
+
+## utilizarea interfetei principale
+
+pagina principala este disponibila la `/` sau `/index.html` si include:
+
+- harta coridorului pilot din brasov;
+- patru intersectii simulate pe calea bucuresti;
+- directionari alternative pe bulevardul saturn si strada carpatilor;
+- selectarea numarului de masini intre 0 si 500;
+- afisarea traficului simulat pe harta;
+- statusul segmentelor de retea;
+- identitatea si autorizarea dispozitivelor;
+- jurnal operational;
+- scenarii de demonstratie pentru milestone-ul m4.
+
+selectorul de masini modifica indicatorii si densitatea vizuala a traficului. pentru performanta, harta afiseaza cel mult 80 de markere, chiar daca valoarea simulata poate ajunge la 500.
+
+la peste 350 de masini, coridorul principal de pe calea bucuresti intra in congestie. harta afiseaza rute alternative verzi pe bulevardul saturn si strada carpatilor, iar o parte dintre vehicule este redirectionata vizual pe acestea. liniile sunt geometria reala returnata de motorul OSRM, cu punctele intermediare fixate pe reteaua de strazi. linia rosie reprezinta vehiculele ramase pe calea bucuresti aglomerata.
+
+## centrul de testare
+
+pagina separata de testare este disponibila la:
+
+```text
+http://127.0.0.1:4173/test.html
+```
+
+aceasta pagina permite verificarea demonstrativa a:
+
+- certificatelor si autentificarii mutuale tls;
+- hmac si integritatii mesajelor;
+- protectiei impotriva mesajelor replay;
+- limitelor si plauzibilitatii valorilor senzorilor;
+- controlului accesului bazat pe roluri;
+- evp;
+- interlock;
+- override;
+- detectiei unui accident;
+- izolarii unui senzor suspect;
+- failover;
+- respingerii si auditarii unui mesaj invalid.
+
+## rutare pe strazi
+
+interfata foloseste serviciul public OSRM pentru prototip:
+
+```text
+https://router.project-osrm.org/route/v1/driving/
+```
+
+la incarcarea hartii sunt cerute trei trasee cu geometrie completa: coridorul principal pe calea bucuresti, o ruta alternativa prin bulevardul saturn si o ruta alternativa prin strada carpatilor. punctele de control sunt coordonate preluate din openstreetmap si sunt trimise ca waypoints catre OSRM. numai geometria returnata de motor este desenata si folosita pentru pozitionarea vehiculelor. daca serviciul de rutare nu raspunde, aplicatia afiseaza `rutare indisponibila` si nu inventeaza linii de traseu.
+
+serviciul public OSRM este potrivit pentru demonstratie, nu pentru productie sau trafic intens. pentru utilizare reala trebuie instalata o instanta OSRM proprie sau folosit un furnizor cu limite, autentificare si acord de nivel al serviciului.
+
+## scenarii m4 in pagina principala
+
+in sectiunea de control m4, butoanele au urmatoarele roluri:
+
+- `solicita evp` simuleaza un culoar verde pentru un vehicul prioritar;
+- `trimite conflict` simuleaza respingerea unei comenzi conflictuale;
+- `activeaza override` simuleaza o comanda manuala auditata;
+- `blocheaza verde 120 s` simuleaza detectia unui accident;
+- `injecteaza valoare falsa` simuleaza izolarea unei valori de senzor suspecte;
+- `opreste canalul principal` simuleaza trecerea in mod local sigur;
+- `trimite mesaj invalid` simuleaza respingerea unui mesaj care nu trece verificarile de securitate.
+
+rezultatele sunt afisate in status si in jurnalul operational.
+
+## fisiere importante
+
+- `index.html` - interfata principala de operare;
+- `test.html` - pagina de testare a scenariilor;
+- `serve.js` - server static local fara dependinte;
+- `package.json` - comanda `npm start`;
+- `proiect_hld.md` - documentul de arhitectura tehnica;
+- `proiect_descriere.md` - descrierea proiectului si milestone-urile;
+- `arhitectura_smartflow.drawio` - diagrama editabila;
+- `arhitectura_smartflow.svg` - exportul vizual al arhitecturii.
+
+## limitele versiunii curente
+
+versiunea actuala este un prototip frontend. scenariile m4, traficul si datele senzorilor sunt simulate in browser.
+
+nu sunt implementate inca:
+
+- backend real fastapi;
+- broker mosquitto operational;
+- certificate mtls generate si validate de un serviciu real;
+- persistenta intr-o baza de date;
+- conectarea la senzori fizici;
+- failover real intre servicii.
+
+aceste elemente sunt descrise in documentele de arhitectura si pot fi adaugate in etapele urmatoare fara schimbarea fluxului principal al interfetei.
+
+## openstreetmap
+
+aplicatia foloseste tile-urile oficiale openstreetmap:
+
+```text
+https://tile.openstreetmap.org/{z}/{x}/{y}.png
+```
+
+attribution-ul este afisat direct pe harta. pentru utilizare intensiva sau productie trebuie verificata politica de utilizare si, daca este necesar, trebuie folosit un furnizor de tile-uri dedicat.

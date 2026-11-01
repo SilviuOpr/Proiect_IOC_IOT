@@ -1,0 +1,9 @@
+{
+  "name": "smartflow-urban-grid",
+  "private": true,
+  "version": "0.1.0",
+  "description": "local static server for the SmartFlow Urban Grid interface",
+  "scripts": {
+    "start": "node serve.js"
+  }
+}

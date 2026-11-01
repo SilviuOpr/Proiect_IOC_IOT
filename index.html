@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>smartflow urban grid - consola de operare</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root{font-family:Segoe UI,Arial,sans-serif;color:#172033;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}.top{background:#102a43;color:#fff;padding:24px 6vw}
+    .top h1{margin:0 0 8px;font-size:28px}.top p{margin:0;color:#d9e7f5}
+    main{max-width:1180px;margin:24px auto;padding:0 20px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:#fff;border:1px solid #d5dfeb;border-radius:12px;padding:18px;box-shadow:0 3px 12px #17203312}
+    .wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:1/-1}
+    h2{font-size:18px;margin:0 0 14px}.muted{color:#60748a;font-size:13px}
+    .status{display:flex;align-items:center;gap:8px;margin:10px 0}.dot{width:11px;height:11px;border-radius:50%;background:#16a34a}
+    .dot.warn{background:#d97706}.tag{border-radius:999px;padding:4px 9px;font-size:12px;background:#dcfce7;color:#166534}
+    table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e8eef5}th{color:#52657a;font-size:12px;text-transform:uppercase}
+    .metric{display:inline-block;min-width:145px;margin:5px 8px 5px 0;padding:12px;border-left:4px solid #2563eb;background:#f4f8ff}.metric strong{display:block;font-size:22px}
+    .alert{padding:11px 12px;border-left:4px solid #dc2626;background:#fff1f2;color:#881337;margin-top:8px}
+    .ok{padding:11px 12px;border-left:4px solid #16a34a;background:#f0fdf4;color:#166534;margin-top:8px}
+    .btn{background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:9px 13px;cursor:pointer}.btn:hover{background:#1e40af}
+    .btn.danger{background:#b91c1c}.btn.warn{background:#b45309}.btn.safe{background:#15803d}
+    .control-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.control{padding:12px;border:1px solid #d5dfeb;border-radius:8px;background:#f8fafc}
+    .control h3{margin:0 0 8px;font-size:14px}.event-log{max-height:180px;overflow:auto;background:#172033;color:#e5e7eb;padding:12px;border-radius:8px;font:12px Consolas,monospace}
+    .map-card{grid-column:span 8}.map-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.map-controls input{width:90px;padding:8px;border:1px solid #b8c6d6;border-radius:6px}.map-controls input[type=range]{width:180px}.map{height:430px;border-radius:8px;border:1px solid #b8c6d6}.map-note{margin-top:8px}.route-status{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}.route-item{display:flex;align-items:center;gap:6px}.route-line{width:28px;height:4px;border-radius:2px;background:#1d4ed8}.route-line.alt{background:#f59e0b}.route-line.active{background:#16a34a}.route-line.closed{background:#dc2626}
+    .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.node{padding:12px;border:2px solid #2563eb;background:#eff6ff;border-radius:8px;font-size:13px}.arrow{color:#64748b;font-weight:bold}
+    @media(max-width:800px){.wide,.side{grid-column:1/-1}}
+  </style>
+</head>
+<body>
+  <header class="top"><h1>smartflow urban grid</h1><p>consola de comanda si control pentru coridorul urban</p><p><a href="test.html" style="color:#d9e7f5">deschide centrul de testare</a></p></header>
+  <main><div class="grid">
+    <section class="card full"><h2>flux securizat al sistemului</h2><div class="flow">
+      <div class="node">senzori autorizati<br><span class="muted">certificate individuale</span></div><span class="arrow">-&gt;</span>
+      <div class="node">controler local<br><span class="muted">validare + interlock</span></div><span class="arrow">-&gt;</span>
+      <div class="node">firewall iot<br><span class="muted">acl topic</span></div><span class="arrow">-&gt;</span>
+      <div class="node">mosquitto<br><span class="muted">mtls 1.3 + hmac</span></div><span class="arrow">-&gt;</span>
+      <div class="node">api fastapi<br><span class="muted">rbac + audit</span></div>
+    </div><div class="ok">canalul accepta numai dispozitive cu certificate valide si mesaje cu integritate verificata.</div></section>
+    <section class="card map-card"><h2>harta coridorului pilot - brasov</h2><div class="map-controls"><label for="vehicle-count">numar masini:</label><input id="vehicle-count" type="number" min="0" max="500" value="200" onchange="setVehicles(this.value)"><input id="vehicle-range" type="range" min="0" max="500" value="200" oninput="setVehicles(this.value)"><span id="vehicle-label" class="tag">200 masini simulate</span></div><div id="map" class="map"></div><div class="route-status"><span class="route-item"><span class="route-line"></span>coridor principal</span><span class="route-item"><span class="route-line alt"></span>rute alternative</span><span id="route-status" class="tag">se incarca traseele...</span></div><p class="muted map-note">harta foloseste tile-urile oficiale OpenStreetMap, cu attribution vizibil. traseele sunt calculate pe strazi de OSRM si nu sunt desenate artificial. ruleaza pagina prin http local, nu prin file://.</p></section>
+    <section class="card side"><h2>stare segmente de retea</h2><table><thead><tr><th>segment</th><th>servicii</th><th>stare</th></tr></thead><tbody>
+      <tr><td>edge</td><td>nginx, tls 1.3, rate limit</td><td><span class="tag">planificat</span></td></tr>
+      <tr><td>app</td><td>consola web, fastapi</td><td><span class="tag">consola activa</span></td></tr>
+      <tr><td>iot</td><td>mosquitto mtls, simulator</td><td><span class="tag">simulat</span></td></tr>
+      <tr><td>teren</td><td>4 controlere, senzori asfalt/semafor</td><td><span class="tag">simulat</span></td></tr>
+      <tr><td>observabilitate</td><td>prometheus, grafana</td><td><span class="tag">planificat</span></td></tr>
+    </tbody></table></section>
+    <section class="card side"><h2>identitate dispozitive</h2>
+      <div class="status"><span class="dot"></span>sensor-intersection-01 <span class="tag">mtls valid</span></div>
+      <div class="status"><span class="dot"></span>sensor-intersection-02 <span class="tag">mtls valid</span></div>
+      <div class="status"><span class="dot warn"></span>sensor-intersection-03 <span class="tag" style="background:#fef3c7;color:#92400e">suspect</span></div>
+      <p class="muted">un dispozitiv suspect nu poate genera comenzi automate.</p>
+    </section>
+    <section class="card wide"><h2>indicatori operationali</h2><div class="metric"><strong id="vehicle-metric">200</strong>masini simulate</div><div class="metric"><strong>4</strong>noduri teren</div><div class="metric"><strong>5</strong>segmente</div><div class="metric"><strong>1</strong>mesaj respins</div></section>
+    <section class="card side"><h2>sesiune curenta</h2><p class="muted">acces controlat prin jwt si rbac</p><div class="status"><span class="dot"></span>operator <span class="tag">operator</span></div><button class="btn" onclick="showAudit()">afiseaza audit</button><div id="audit" class="alert" hidden>mesaj respins: certificat necunoscut, topic sensor-03, actiune: izolarea dispozitivului.</div></section>
+    <section class="card full"><h2>simulare operationala m4</h2><p class="muted">scenariile sunt controlate local si nu trimit comenzi catre infrastructura reala.</p><div class="control-grid">
+      <div class="control"><h3>culoar verde evp</h3><button class="btn safe" onclick="runM4('evp')">solicita evp</button></div>
+      <div class="control"><h3>interlock siguranta</h3><button class="btn danger" onclick="runM4('interlock')">trimite conflict</button></div>
+      <div class="control"><h3>override teren</h3><button class="btn warn" onclick="runM4('override')">activeaza override</button></div>
+      <div class="control"><h3>detectie accident</h3><button class="btn danger" onclick="runM4('accident')">blocheaza verde 120 s</button></div>
+      <div class="control"><h3>validare senzor</h3><button class="btn danger" onclick="runM4('sensor')">injecteaza valoare falsa</button></div>
+      <div class="control"><h3>failover</h3><button class="btn warn" onclick="runM4('failover')">opreste canalul principal</button></div>
+      <div class="control"><h3>securitate</h3><button class="btn danger" onclick="runM4('security')">trimite mesaj invalid</button></div>
+    </div><div id="m4status" class="ok">sistem pregatit pentru simulare.</div></section>
+    <section class="card full"><h2>jurnal operational</h2><pre id="m4log" class="event-log">nu exista evenimente operationale.</pre></section>
+    <section class="card full"><h2>management by exception</h2><p class="muted">consola afiseaza prioritar incidentele, dispozitivele suspecte, pierderile de comunicatie si deciziile care necesita validare umana. datele sunt simulate pana la conectarea api-ului real.</p></section>
+  </div></main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    const intersections=[
+      {name:'intersectia 1 - calea bucuresti / bulevardul saturn',lat:45.6389657,lon:25.6289757},
+      {name:'intersectia 2 - calea bucuresti',lat:45.6366520,lon:25.6314584},
+      {name:'intersectia 3 - calea bucuresti / strada carpatilor',lat:45.6303868,lon:25.6382606},
+      {name:'intersectia 4 - calea bucuresti',lat:45.6286550,lon:25.6399188}
+    ];
+    const map=L.map('map').setView([45.635,25.619],14);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',maxNativeZoom:19}).addTo(map);
+    const markers=intersections.map((item,index)=>L.marker([item.lat,item.lon]).addTo(map).bindPopup('<strong>'+item.name+'</strong><br>senzori si controler local simulat<br>nod '+(index+1)));
+    const routeDefinitions=[
+      {name:'coridor principal',waypoints:intersections.map(item=>[item.lat,item.lon]),color:'#1d4ed8',weight:5},
+      {name:'ruta alternativa pe bulevardul saturn',waypoints:[[45.6389657,25.6289757],[45.6426285,25.6342359],[45.6365776,25.6363640],[45.6303868,25.6382606]],color:'#f59e0b',weight:4},
+      {name:'ruta alternativa pe strada carpatilor',waypoints:[[45.6366520,25.6314584],[45.6385326,25.6199600],[45.6339078,25.6259664],[45.6286550,25.6399188]],color:'#f59e0b',weight:4}
+    ];
+    let routeData=[];
+    let routeLayers=[];
+    async function loadRoadRoutes(){
+      const routes=await Promise.all(routeDefinitions.map(async definition=>{
+        const coordinates=definition.waypoints.map(([lat,lon])=>lon+','+lat).join(';');
+        const response=await fetch('https://router.project-osrm.org/route/v1/driving/'+coordinates+'?overview=full&geometries=geojson&steps=false&alternatives=false');
+        if(!response.ok)throw new Error('OSRM HTTP '+response.status);
+        const payload=await response.json();
+        if(payload.code!=='Ok'||!payload.routes?.[0]?.geometry?.coordinates?.length)throw new Error('OSRM nu a returnat geometrie');
+        return {...definition,geometry:payload.routes[0].geometry.coordinates.map(([lon,lat])=>[lat,lon]),distance:payload.routes[0].distance,duration:payload.routes[0].duration};
+      }));
+      routeData=routes;
+      routeLayers=routes.map((route,index)=>L.polyline(route.geometry,{color:route.color,weight:route.weight,dashArray:index?'10 8':null,opacity:index?.45:1}).addTo(map).bindPopup(route.name+' - traseu OSRM pe strazi'));
+      document.getElementById('route-status').textContent='trasee pe strazi active';
+      setVehicles(document.getElementById('vehicle-count').value);
+    }
+    function pointOnRoute(points,ratio){
+      const index=Math.min(points.length-2,Math.floor(ratio*(points.length-1)));
+      const local=(ratio*(points.length-1))-index;
+      const a=points[index],b=points[index+1];
+      return [a[0]+(b[0]-a[0])*local,a[1]+(b[1]-a[1])*local];
+    }
+    let vehicleLayer=L.layerGroup().addTo(map);
+    function setVehicles(value){
+      const count=Math.max(0,Math.min(500,Number(value)||0));
+      document.getElementById('vehicle-count').value=count;
+      document.getElementById('vehicle-range').value=count;
+      document.getElementById('vehicle-label').textContent=count+' masini simulate';
+      document.getElementById('vehicle-metric').textContent=count;
+      vehicleLayer.clearLayers();
+      if(routeData.length!==routeDefinitions.length){
+        document.getElementById('route-status').textContent='se incarca traseele...';
+        return;
+      }
+      const congestion=count>350;
+      document.getElementById('route-status').textContent=congestion?'congestie: redirectionare activa':'trasee pe strazi active';
+      document.getElementById('route-status').style.background=congestion?'#fee2e2':'#dcfce7';
+      document.getElementById('route-status').style.color=congestion?'#991b1b':'#166534';
+      routeLayers[0].setStyle({color:congestion?'#dc2626':'#1d4ed8',weight:congestion?6:5});
+      routeLayers.slice(1).forEach(layer=>layer.setStyle({color:congestion?'#16a34a':'#f59e0b',weight:congestion?6:4,opacity:congestion?1:.45}));
+      const points=Math.min(count,80);
+      for(let i=0;i<points;i++){
+        const redirected=congestion && i%5<2;
+        const route=redirected?routeData[1+(i%2)]:routeData[0];
+        const [lat,lon]=pointOnRoute(route.geometry,(i%27)/26);
+        const color=redirected?'#16a34a':count>350?'#dc2626':count>200?'#d97706':'#16a34a';
+        L.circleMarker([lat+(i%5-2)*0.00002,lon+(i%4-2)*0.00002],{radius:4,stroke:false,fillColor:color,fillOpacity:.75}).addTo(vehicleLayer).bindTooltip(redirected?'vehicul redirectionat pe strada alternativa':'vehicul pe strada principala');
+      }
+    }
+    loadRoadRoutes().catch(error=>{
+      document.getElementById('route-status').textContent='rutare indisponibila';
+      document.getElementById('route-status').style.background='#fee2e2';
+      document.getElementById('route-status').style.color='#991b1b';
+      console.error('nu s-au putut incarca traseele OSRM:',error);
+    });
+    const m4Messages={
+      evp:['culoar verde evp activat pentru ambulanta; interlock validat.','ok'],
+      interlock:['comanda conflictuala respinsa de interlock; nicio stare periculoasa aplicata.','bad'],
+      override:['override politist activat pentru 60 de secunde; actiunea a fost auditata.','warn'],
+      accident:['incident detectat: vehicul blocat pe verde peste 120 de secunde; nodul a fost izolat.','bad'],
+      sensor:['valoare imposibila respinsa; senzor marcat suspect si exclus din decizia automata.','bad'],
+      failover:['canal principal indisponibil; sistemul a trecut in mod local sigur.','warn'],
+      security:['mesaj invalid respins: certificat/hmac nevalid; evenimentul a fost auditat.','bad']
+    };
+    function showAudit(){document.getElementById('audit').hidden=false}
+    function runM4(type){const item=m4Messages[type];const status=document.getElementById('m4status');status.textContent=item[0];status.className=item[1]==='ok'?'ok':item[1]==='warn'?'alert':'alert';const now=new Date().toISOString();const log=document.getElementById('m4log');log.textContent=now+' | m4-'+type+' | '+item[0]+'\n'+log.textContent.replace('nu exista evenimente operationale.','')}
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>smartflow urban grid - testare securitate</title>
+  <style>
+    :root{font-family:Segoe UI,Arial,sans-serif;color:#172033;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}.top{background:#102a43;color:#fff;padding:24px 6vw}
+    main{max-width:1100px;margin:24px auto;padding:0 20px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+    .card{background:#fff;border:1px solid #d5dfeb;border-radius:12px;padding:18px;box-shadow:0 3px 12px #17203312}
+    .full{grid-column:1/-1}h1{margin:0 0 8px;font-size:28px}h2{font-size:18px;margin:0 0 14px}
+    .muted{color:#60748a;font-size:13px}    .btn{background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:9px 13px;cursor:pointer;margin:4px}.btn:hover{background:#1e40af}
+    .btn.danger{background:#b91c1c}.btn.warn{background:#b45309}
+    .btn.danger{background:#b91c1c}.btn.warn{background:#b45309}.result{margin-top:12px;padding:12px;background:#f0fdf4;border-left:4px solid #16a34a}
+    .result.bad{background:#fff1f2;border-color:#dc2626;color:#881337}pre{white-space:pre-wrap;background:#172033;color:#e5e7eb;padding:12px;border-radius:8px;font-size:12px}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="top"><h1>smartflow urban grid</h1><p>pagina de testare pentru acceptarea functionalitatilor</p></header>
+  <main><div class="grid">
+    <section class="card"><h2>testare identitate dispozitiv</h2><p class="muted">simuleaza verificarea certificatului individual in brokerul mqtt.</p><button class="btn" onclick="run('cert-valid','certificat valid acceptat')">certificat valid</button><button class="btn danger" onclick="run('cert-invalid','certificat necunoscut respins si dispozitiv izolat')">certificat necunoscut</button><div id="cert" class="result">asteapta testul</div></section>
+    <section class="card"><h2>testare integritate mesaj</h2><p class="muted">simuleaza acl, hmac, timestamp si protectia impotriva replay.</p><button class="btn" onclick="run('hmac-valid','mesaj valid acceptat')">mesaj valid</button><button class="btn danger" onclick="run('hmac-invalid','hmac invalid respins si auditat')">hmac invalid</button><button class="btn warn" onclick="run('replay','message_id duplicat respins')">replay</button><div id="message" class="result">asteapta testul</div></section>
+    <section class="card"><h2>testare date senzor</h2><p class="muted">simuleaza limite fizice si compararea surselor redundante.</p><button class="btn" onclick="run('sensor-valid','valoare plauzibila acceptata')">valoare plauzibila</button><button class="btn danger" onclick="run('sensor-suspect','valoare imposibila marcata suspect si izolata')">valoare suspecta</button><div id="sensor" class="result">asteapta testul</div></section>
+    <section class="card"><h2>testare autorizare</h2><p class="muted">simuleaza controlul rbac pentru actiuni sensibile.</p><button class="btn" onclick="run('role-valid','operatorul poate vizualiza alertele')">operator autorizat</button><button class="btn danger" onclick="run('role-invalid','actiunea de override respinsa pentru rol insuficient')">rol insuficient</button><div id="role" class="result">asteapta testul</div></section>
+    <section class="card full"><h2>testare scenarii m4</h2><p class="muted">executa scenariile inainte de prezentarea finala. fiecare rezultat este adaugat in jurnal.</p>
+      <button class="btn" onclick="runM4('evp','evp activat dupa validarea interlock-ului')">evp</button>
+      <button class="btn danger" onclick="runM4('interlock','comanda conflictuala respinsa')">interlock</button>
+      <button class="btn warn" onclick="runM4('override','override activat si auditat')">override</button>
+      <button class="btn danger" onclick="runM4('accident','vehicul blocat detectat dupa 120 secunde')">accident</button>
+      <button class="btn danger" onclick="runM4('sensor','valoare suspecta izolata')">senzor</button>
+      <button class="btn warn" onclick="runM4('failover','mod local activat dupa pierderea canalului')">failover</button>
+      <button class="btn danger" onclick="runM4('security','mesaj invalid respins si auditat')">securitate</button>
+      <div id="m4" class="result">asteapta testul</div>
+    </section>
+    <section class="card full"><h2>jurnal de test</h2><pre id="log">nu exista teste executate.</pre></section>
+  </div></main>
+  <script>
+    const target={cert:['cert-valid','cert-invalid'],message:['hmac-valid','hmac-invalid','replay'],sensor:['sensor-valid','sensor-suspect'],role:['role-valid','role-invalid']};
+    function appendLog(type,text){const now=new Date().toISOString();document.getElementById('log').textContent=now+' | '+type+' | '+text+'\\n'+document.getElementById('log').textContent.replace('nu exista teste executate.','')}
+    function run(type,text){const key=Object.keys(target).find(k=>target[k].includes(type));const bad=/invalid|suspect|replay/.test(type);const box=document.getElementById(key);box.textContent=text;box.className='result'+(bad?' bad':'');appendLog(type,text)}
+    function runM4(type,text){const bad=!['evp'].includes(type);const box=document.getElementById('m4');box.textContent=text;box.className='result'+(bad?' bad':'');appendLog('m4-'+type,text)}
+  </script>
+</body>
+</html>
