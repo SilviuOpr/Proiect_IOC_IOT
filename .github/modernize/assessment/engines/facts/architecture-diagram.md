@@ -1,8 +1,10 @@
 # architecture diagram
 
-diagrama prezinta arhitectura smartflow urban grid, segmentarea retelelor,
-firewall-urile, protocoalele de transport si canalul de avarie. fisierele
-editabile si imaginea svg sunt disponibile in radacina proiectului.
+diagrama prezinta arhitectura tinta smartflow urban grid, inclusiv docker
+compose, segmentarea retelelor, vpn-ul pentru teren, firewall-urile,
+protocoalele de transport si canalul de avarie. versiunea completa este in
+`arhitectura_smartflow_finala.drawio`; implementarea curenta ramane un
+prototip local node.js.
 
 ## application architecture
 
@@ -12,9 +14,10 @@ flowchart TD
     subgraph External["zona externa"]
         Browser["client de demonstratie"]
     end
-    subgraph Edge["zona edge"]
+    subgraph Edge["zona edge si docker"]
         FirewallEdge["firewall edge"]
         Nginx["nginx reverse proxy"]
+        Docker["docker compose"]
     end
     subgraph App["zona aplicatie"]
         FirewallApp["firewall intern"]
@@ -24,7 +27,9 @@ flowchart TD
     end
     subgraph Iot["zona internet of things"]
         FirewallIot["firewall iot"]
+        Vpn["vpn wireguard sau ipsec"]
         Mqtt["mosquitto mqtt mtls"]
+        Hmac["hmac sha256"]
         Simulator["simulator iot"]
     end
     subgraph Field["zona teren"]
@@ -40,15 +45,18 @@ flowchart TD
     Browser -->|"https tls 1.3"| FirewallEdge
     FirewallEdge -->|"80 si 443 filtrate"| Nginx
     Nginx -->|"trafic intern"| FirewallApp
+    Docker -->|"izoleaza containerele"| Nginx
     FirewallApp -->|"rest si websocket"| C2
     C2 -->|"api cu rbac"| Api
     C2 -->|"harta si rerutare pe strazi"| Map
     Api -->|"mqtt tls 1.3 si hmac"| FirewallIot
     FirewallIot -->|"acl pe topic"| Mqtt
+    Vpn -->|"tunel autentificat"| FirewallIot
+    Mqtt -->|"verifica integritatea"| Hmac
     Simulator -->|"telemetrie mqtt mtls 1.3"| Mqtt
     RoadSensors -->|"cablu local"| LocalController
     LightSensors -->|"cablu local"| LocalController
-    LocalController -->|"mqtt mtls 1.3 si hmac"| FirewallIot
+    LocalController -->|"mqtt mtls 1.3 si hmac"| Vpn
     Api -->|"metrici"| Prometheus
     Grafana -->|"promql intern"| Prometheus
     Simulator -.->|"canal de avarie si mod local"| Api
@@ -58,24 +66,30 @@ flowchart TD
 
 | strat | tehnologie | versiune | scop |
 | :--- | :--- | :--- | :--- |
+| runtime | docker compose | planificat | ruleaza serviciile in containere si retele separate |
 | edge | nginx reverse proxy | stabila | tls, rate limit si filtrare |
 | aplicatie | html5 css3 javascript | implementat | consola de comanda si control |
 | harta | leaflet 1.9.4 si openstreetmap | implementat | harta interactiva si tile-uri |
 | rutare | osrm | implementat | geometrie reala pe reteaua de strazi |
 | aplicatie | fastapi | planificat | api, autorizare si interlock |
-| mesaje | mosquitto mqtt cu mtls | planificat | telemetrie si comenzi de la dispozitive autorizate |
+| mesaje | mosquitto mqtt cu mtls | planificat | primeste, verifica si distribuie mesajele mqtt pe topicuri autorizate |
 | simulator | javascript in browser | simulat | trafic, senzori si scenarii m4 |
 | observabilitate | prometheus si grafana | planificat | metrici si panouri |
+| securitate | vpn wireguard sau ipsec | planificat | tunel privat pentru controlerele din teren |
 | securitate | mtls 1.3, certificate, hmac-sha256 si rbac | simulat/documentat | identitate, integritate si control acces |
 | runtime | node.js si npm | implementat | server static local si pornire |
 
 ### data storage and external services
 
 prototipul curent foloseste browserul, node.js, leaflet, tile-uri
-openstreetmap si osrm pentru harta si rerutare. nu exista baze de date si nu
-se colecteaza informatii personale. brokerul mqtt, fastapi, prometheus,
-grafana si certificatele mtls sunt componente ale arhitecturii tinta si nu
-sunt pornite in versiunea curenta.
+openstreetmap si osrm pentru harta si rerutare. arhitectura tinta ruleaza
+serviciile in docker compose, iar senzorii ajung la broker printr-un tunel vpn
+si mTLS. mosquitto este brokerul mqtt: primeste mesajele de la senzori,
+verifica identitatea si acl-ul pe topic, apoi le distribuie serviciilor
+autorizate; parsarea si validarea valorilor se fac in api si in serviciul de
+validare. hmac inseamna hash-based message authentication code si permite
+verificarea integritatii si a originii unui mesaj cu un secret comun.
+nu exista baze de date operationale in versiunea curenta.
 
 ### key architectural decisions
 
@@ -105,9 +119,10 @@ flowchart LR
         cInterlock["interlock siguranta"]
         cSensorValidation["validare telemetrie"]
     end
-    subgraph Messaging["mesagerie"]
+    subgraph Messaging["mesagerie si integritate"]
         cMqtt["broker mqtt mtls"]
         cHmac["validare hmac"]
+        cVpn["vpn teren"]
     end
     subgraph Infrastructure["infrastructura"]
         cEdge["firewall edge si nginx"]
@@ -128,6 +143,7 @@ flowchart LR
     cApi -->|"verifica increderea"| cSensorValidation
     cApi -->|"semneaza"| cHmac
     cHmac -->|"mqtt tls"| cMqtt
+    cVpn -->|"tunel privat"| cNetwork
     cSimulator -->|"telemetrie"| cNetwork
     cNetwork -->|"acl topic"| cMqtt
     cRoad -->|"date locale"| cLocal
@@ -149,8 +165,9 @@ flowchart LR
 | api fastapi | business | serviciu web planificat | valideaza cereri si publica decizii |
 | autorizare rbac | business | control acces | verifica rolul si tokenul |
 | interlock siguranta | business | control failsafe | blocheaza stari conflictuale |
-| broker mqtt mtls | mesagerie | broker | distribuie mesaje doar de la dispozitive certificate |
-| validare hmac | mesagerie | integritate | respinge mesaje falsificate sau reluate |
+| broker mqtt mtls | mesagerie | broker | primeste si distribuie mesaje doar de la dispozitive certificate |
+| validare hmac | mesagerie | integritate | verifica hash-based message authentication code si respinge mesaje falsificate |
+| vpn teren | infrastructura | tunel securizat | nu permite conectarea directa a senzorilor din internet |
 | validare senzori | business | validare | verifica limite, redundanta, calibrare si incredere |
 | firewall edge si nginx | infrastructura | perimetru | limiteaza si ruteaza traficul extern |
 | firewall intern si firewall iot | infrastructura | segmentare | previne accesul lateral |

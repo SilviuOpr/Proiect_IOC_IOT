@@ -5,6 +5,7 @@ sistem: smartflow urban grid, sisteme cooperative inteligente de transport
 versiune: 5.1.0
 mediu curent: windows, node.js si server local static
 mediu planificat: docker compose pe statia hp z6
+diagrama arhitecturii tinta: arhitectura_smartflow_finala.drawio
 scop: prototip academic izolat, fara comanda asupra infrastructurii reale
 
 ## 1. obiective si limite
@@ -34,7 +35,7 @@ tile-urile OpenStreetMap si evita deschiderea directa prin `file://`.
 
 tehnologiile implementate in prototip sunt html5, css3, javascript, node.js,
 npm, leaflet 1.9.4, openstreetmap, osrm si git/github. docker, nginx,
-fastapi, mosquitto, mtls operational, hmac operational, jwt, rbac,
+fastapi, mosquitto, vpn teren, mtls operational, hmac operational, jwt, rbac,
 prometheus si grafana raman componente planificate sau simulate in interfata.
 
 ## 2. topologia serviciilor containerizate
