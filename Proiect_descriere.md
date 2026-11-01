@@ -73,7 +73,8 @@ consola finala include o harta OpenStreetMap centrata pe calea bucuresti din
 brasov, cu patru puncte de control simulate, inclusiv sensul giratoriu calea
 bucuresti - bulevardul saturn - strada poienelor, si posibilitatea de a
 configura intre 0 si 500 de masini. la congestie, vehiculele sunt directionate demonstrativ
-pe trasee calculate de OSRM prin bulevardul saturn sau strada carpatilor.
+pe trasee calculate de OSRM prin bulevardul saturn, strada carpatilor sau spre
+cartierul noua-darste prin strada lacurilor.
 numarul de masini este o intrare de simulare si nu reprezinta trafic real
 masurat.
 

@@ -66,7 +66,8 @@ pagina principala este disponibila la `/` sau `/index.html` si include:
 - harta coridorului pilot din brasov;
 - patru puncte de control simulate pe calea bucuresti, dintre care unul este
   sensul giratoriu calea bucuresti - bulevardul saturn - strada poienelor;
-- directionari alternative pe bulevardul saturn si strada carpatilor;
+- directionari alternative pe bulevardul saturn, strada carpatilor si spre
+  cartierul noua-darste;
 - selectarea numarului de masini intre 0 si 500;
 - afisarea traficului simulat pe harta;
 - statusul segmentelor de retea;
@@ -76,7 +77,7 @@ pagina principala este disponibila la `/` sau `/index.html` si include:
 
 selectorul de masini modifica indicatorii si densitatea vizuala a traficului. pentru performanta, harta afiseaza cel mult 80 de markere, chiar daca valoarea simulata poate ajunge la 500.
 
-la peste 350 de masini, coridorul principal de pe calea bucuresti intra in congestie. harta afiseaza rute alternative verzi pe bulevardul saturn si strada carpatilor, iar o parte dintre vehicule este redirectionata vizual pe acestea. liniile sunt geometria reala returnata de motorul OSRM, cu punctele intermediare fixate pe reteaua de strazi. linia rosie reprezinta vehiculele ramase pe calea bucuresti aglomerata.
+la peste 350 de masini, coridorul principal de pe calea bucuresti intra in congestie. harta afiseaza rute alternative pe bulevardul saturn, strada carpatilor si spre cartierul noua-darste. sagetile de pe fiecare traseu indica directia de mers, iar o parte dintre vehicule este redirectionata vizual pe aceste rute. liniile sunt geometria reala returnata de motorul OSRM, iar vehiculele nu mai primesc offset artificial fata de strada. linia rosie reprezinta vehiculele ramase pe calea bucuresti aglomerata.
 
 ## centrul de testare
 
@@ -109,7 +110,7 @@ interfata foloseste serviciul public OSRM pentru prototip:
 https://router.project-osrm.org/route/v1/driving/
 ```
 
-la incarcarea hartii sunt cerute trei trasee cu geometrie completa: coridorul principal pe calea bucuresti, o ruta alternativa prin bulevardul saturn si o ruta alternativa prin strada carpatilor. punctele de control sunt coordonate preluate din openstreetmap, inclusiv sensul giratoriu de la calea bucuresti - bulevardul saturn - strada poienelor, si sunt trimise ca waypoints catre OSRM. numai geometria returnata de motor este desenata si folosita pentru pozitionarea vehiculelor. daca serviciul de rutare nu raspunde, aplicatia afiseaza `rutare indisponibila` si nu inventeaza linii de traseu.
+la incarcarea hartii sunt cerute patru trasee cu geometrie completa: coridorul principal pe calea bucuresti, rute alternative prin bulevardul saturn si strada carpatilor, plus o ruta spre cartierul noua-darste prin calea bucuresti si strada lacurilor. punctele de control sunt coordonate preluate din openstreetmap, inclusiv sensul giratoriu de la calea bucuresti - bulevardul saturn - strada poienelor, si sunt trimise ca waypoints catre OSRM. numai geometria returnata de motor este desenata si folosita pentru pozitionarea vehiculelor. daca serviciul de rutare nu raspunde, aplicatia afiseaza `rutare indisponibila` si nu inventeaza linii de traseu.
 
 serviciul public OSRM este potrivit pentru demonstratie, nu pentru productie sau trafic intens. pentru utilizare reala trebuie instalata o instanta OSRM proprie sau folosit un furnizor cu limite, autentificare si acord de nivel al serviciului.
 

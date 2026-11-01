@@ -24,7 +24,7 @@
     .btn.danger{background:#b91c1c}.btn.warn{background:#b45309}.btn.safe{background:#15803d}
     .control-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.control{padding:12px;border:1px solid #d5dfeb;border-radius:8px;background:#f8fafc}
     .control h3{margin:0 0 8px;font-size:14px}.event-log{max-height:180px;overflow:auto;background:#172033;color:#e5e7eb;padding:12px;border-radius:8px;font:12px Consolas,monospace}
-    .map-card{grid-column:span 8}.map-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.map-controls input{width:90px;padding:8px;border:1px solid #b8c6d6;border-radius:6px}.map-controls input[type=range]{width:180px}.map{height:430px;border-radius:8px;border:1px solid #b8c6d6}.map-note{margin-top:8px}.route-status{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}.route-item{display:flex;align-items:center;gap:6px}.route-line{width:28px;height:4px;border-radius:2px;background:#1d4ed8}.route-line.alt{background:#f59e0b}.route-line.active{background:#16a34a}.route-line.closed{background:#dc2626}
+    .map-card{grid-column:span 8}.map-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.map-controls input{width:90px;padding:8px;border:1px solid #b8c6d6;border-radius:6px}.map-controls input[type=range]{width:180px}.map{height:430px;border-radius:8px;border:1px solid #b8c6d6}.map-note{margin-top:8px}.route-status{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}.route-item{display:flex;align-items:center;gap:6px}.route-line{width:28px;height:4px;border-radius:2px;background:#1d4ed8}.route-line.alt{background:#f59e0b}.route-line.active{background:#16a34a}.route-line.closed{background:#dc2626}.route-arrow{font-size:20px;font-weight:bold;color:#1d4ed8;text-shadow:0 0 2px #fff,0 0 2px #fff}
     .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.node{padding:12px;border:2px solid #2563eb;background:#eff6ff;border-radius:8px;font-size:13px}.arrow{color:#64748b;font-weight:bold}
     @media(max-width:800px){.wide,.side{grid-column:1/-1}}
   </style>
@@ -39,7 +39,7 @@
       <div class="node">mosquitto<br><span class="muted">mtls 1.3 + hmac</span></div><span class="arrow">-&gt;</span>
       <div class="node">api fastapi<br><span class="muted">rbac + audit</span></div>
     </div><div class="ok">canalul accepta numai dispozitive cu certificate valide si mesaje cu integritate verificata.</div></section>
-    <section class="card map-card"><h2>harta coridorului pilot - brasov</h2><div class="map-controls"><label for="vehicle-count">numar masini:</label><input id="vehicle-count" type="number" min="0" max="500" value="200" onchange="setVehicles(this.value)"><input id="vehicle-range" type="range" min="0" max="500" value="200" oninput="setVehicles(this.value)"><span id="vehicle-label" class="tag">200 masini simulate</span></div><div id="map" class="map"></div><div class="route-status"><span class="route-item"><span class="route-line"></span>coridor principal</span><span class="route-item"><span class="route-line alt"></span>rute alternative</span><span id="route-status" class="tag">se incarca traseele...</span></div><p class="muted map-note">harta foloseste tile-urile oficiale OpenStreetMap, cu attribution vizibil. traseele sunt calculate pe strazi de OSRM si nu sunt desenate artificial. ruleaza pagina prin http local, nu prin file://.</p></section>
+    <section class="card map-card"><h2>harta coridorului pilot - brasov</h2><div class="map-controls"><label for="vehicle-count">numar masini:</label><input id="vehicle-count" type="number" min="0" max="500" value="200" onchange="setVehicles(this.value)"><input id="vehicle-range" type="range" min="0" max="500" value="200" oninput="setVehicles(this.value)"><span id="vehicle-label" class="tag">200 masini simulate</span></div><div id="map" class="map"></div><div class="route-status"><span class="route-item"><span class="route-line"></span>coridor principal</span><span class="route-item"><span class="route-line alt"></span>rute alternative</span><span class="route-item">➤ sens de mers</span><span id="route-status" class="tag">se incarca traseele...</span></div><p class="muted map-note">harta foloseste tile-urile oficiale OpenStreetMap, cu attribution vizibil. traseele sunt calculate pe strazi de OSRM, iar sagetile indica directia de mers. rutele alternative includ Saturn, Carpatilor si Noua-Darste. ruleaza pagina prin http local, nu prin file://.</p></section>
     <section class="card side"><h2>stare segmente de retea</h2><table><thead><tr><th>segment</th><th>servicii</th><th>stare</th></tr></thead><tbody>
       <tr><td>edge</td><td>nginx, tls 1.3, rate limit</td><td><span class="tag">planificat</span></td></tr>
       <tr><td>app</td><td>consola web, fastapi</td><td><span class="tag">consola activa</span></td></tr>
@@ -80,11 +80,30 @@
     const markers=intersections.map((item,index)=>L.marker([item.lat,item.lon]).addTo(map).bindPopup('<strong>'+item.name+'</strong><br>senzori si controler local simulat<br>punct '+(index+1)+' din coridor'));
     const routeDefinitions=[
       {name:'coridor principal',waypoints:intersections.map(item=>[item.lat,item.lon]),color:'#1d4ed8',weight:5},
-      {name:'ruta alternativa pe bulevardul saturn',waypoints:[[45.6389657,25.6289757],[45.6342453,25.6338813],[45.6365776,25.6363640],[45.6303868,25.6382606]],color:'#f59e0b',weight:4},
-      {name:'ruta alternativa pe strada carpatilor',waypoints:[[45.6389657,25.6289757],[45.6339078,25.6259664],[45.6334270,25.6266630],[45.6342453,25.6338813],[45.6286550,25.6399188]],color:'#f59e0b',weight:4}
+      {name:'ruta alternativa pe bulevardul saturn',waypoints:[[45.6342453,25.6338813],[45.6365776,25.6363640]],color:'#f59e0b',weight:4},
+      {name:'ruta alternativa pe strada carpatilor',waypoints:[[45.6342453,25.6338813],[45.6339078,25.6259664]],color:'#f59e0b',weight:4},
+      {name:'ruta alternativa spre noua-darste',waypoints:[[45.6342453,25.6338813],[45.6303868,25.6382606],[45.6250820,25.6439170],[45.6162860,25.6446758]],color:'#7c3aed',weight:4}
     ];
     let routeData=[];
     let routeLayers=[];
+    let arrowLayers=[];
+    function bearingDegrees(a,b){
+      const radians=Math.PI/180;
+      const y=Math.sin((b[1]-a[1])*radians)*Math.cos(b[0]*radians);
+      const x=Math.cos(a[0]*radians)*Math.sin(b[0]*radians)-Math.sin(a[0]*radians)*Math.cos(b[0]*radians)*Math.cos((b[1]-a[1])*radians);
+      return (Math.atan2(y,x)*180/Math.PI+360)%360;
+    }
+    function addDirectionArrows(route,index){
+      const layer=L.layerGroup();
+      const step=Math.max(12,Math.floor(route.geometry.length/7));
+      for(let i=step;i<route.geometry.length-1;i+=step){
+        const point=route.geometry[i], next=route.geometry[Math.min(i+3,route.geometry.length-1)];
+        const bearing=bearingDegrees(point,next);
+        L.marker(point,{icon:L.divIcon({className:'route-arrow',html:'<span style="display:block;color:'+route.color+';transform:rotate('+bearing+'deg)">➤</span>',iconSize:[20,20],iconAnchor:[10,10]})}).addTo(layer);
+      }
+      layer.addTo(map);
+      arrowLayers[index]=layer;
+    }
     async function loadRoadRoutes(){
       const routes=await Promise.all(routeDefinitions.map(async definition=>{
         const coordinates=definition.waypoints.map(([lat,lon])=>lon+','+lat).join(';');
@@ -96,6 +115,8 @@
       }));
       routeData=routes;
       routeLayers=routes.map((route,index)=>L.polyline(route.geometry,{color:route.color,weight:route.weight,dashArray:index?'10 8':null,opacity:index?.45:1}).addTo(map).bindPopup(route.name+' - traseu OSRM pe strazi'));
+      routeLayers.forEach((layer,index)=>addDirectionArrows(routeData[index],index));
+      map.fitBounds(L.featureGroup(routeLayers).getBounds().pad(.08));
       document.getElementById('route-status').textContent='trasee pe strazi active';
       setVehicles(document.getElementById('vehicle-count').value);
     }
@@ -126,10 +147,10 @@
       const points=Math.min(count,80);
       for(let i=0;i<points;i++){
         const redirected=congestion && i%5<2;
-        const route=redirected?routeData[1+(i%2)]:routeData[0];
+        const route=redirected?routeData[1+(i%3)]:routeData[0];
         const [lat,lon]=pointOnRoute(route.geometry,(i%27)/26);
         const color=redirected?'#16a34a':count>350?'#dc2626':count>200?'#d97706':'#16a34a';
-        L.circleMarker([lat+(i%5-2)*0.00002,lon+(i%4-2)*0.00002],{radius:4,stroke:false,fillColor:color,fillOpacity:.75}).addTo(vehicleLayer).bindTooltip(redirected?'vehicul redirectionat pe strada alternativa':'vehicul pe strada principala');
+        L.circleMarker([lat,lon],{radius:4,stroke:false,fillColor:color,fillOpacity:.75}).addTo(vehicleLayer).bindTooltip(redirected?'vehicul redirectionat pe ruta alternativa':'vehicul pe strada principala');
       }
     }
     loadRoadRoutes().catch(error=>{
