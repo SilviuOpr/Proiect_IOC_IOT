@@ -9,7 +9,7 @@ scop: prototip academic izolat, fara comanda asupra infrastructurii reale
 
 ## 1. obiective si limite
 
-smartflow urban grid simuleaza un coridor cu patru intersectii, senzori de trafic,
+smartflow urban grid simuleaza un coridor cu patru puncte de control, senzori de trafic,
 prioritate pentru vehicule de urgenta si un dispecerat c2. toate comenzile sunt
 simulate si trebuie validate inainte de publicare.
 
@@ -19,8 +19,9 @@ echipamente reale va necesita o evaluare separata de siguranta, autorizare si
 protectie a datelor.
 
 consola finala include o harta OpenStreetMap centrata pe calea bucuresti din
-brasov. harta afiseaza patru intersectii simulate, iar rutele alternative
-urmeaza bulevardul saturn si strada carpatilor. geometria rutelor este
+brasov. harta afiseaza patru puncte de control simulate, inclusiv sensul
+giratoriu calea bucuresti - bulevardul saturn - strada poienelor. rutele
+alternative urmeaza bulevardul saturn si strada carpatilor. geometria rutelor este
 calculata de OSRM pe reteaua reala de strazi. permite configurarea unui volum
 de la 0 la 500 de masini. marker-ele, traseul si masinile sunt elemente de
 simulare si nu reprezinta comenzi sau masuratori reale.

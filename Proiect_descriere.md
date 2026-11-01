@@ -29,7 +29,7 @@ proiectul are trei piloni:
    timp economisit, incidente, disponibilitate, evenimente respinse si timpul
    de recuperare;
 3. simulator internet of things (iot): in prototipul curent, javascript in
-   browser emuleaza traficul, patru intersectii, senzori, vehicule de urgenta,
+   browser emuleaza traficul, patru puncte de control, senzori, vehicule de urgenta,
    ups/blackout si panouri vms; simulatorul iot separat este planificat pentru
    integrarea mqtt.
 
@@ -47,7 +47,7 @@ de inmatriculare.
 
 ## 2. obiective mvp1 si prioritati de implementare
 
-- demonstrarea unui coridor cu patru intersectii si telemetrie reproductibila;
+- demonstrarea unui coridor cu patru puncte de control si telemetrie reproductibila;
 - rerutare preventiva prin vms cand coada atinge pragul de 200 m;
 - culoar verde evp pentru ambulanta si pompieri, cu confirmare si limita de
   durata;
@@ -70,8 +70,9 @@ cu roluri si auditul persistent. integrarea cu echipamente reale, validarea
 fizica completa a senzorilor si machine learning raman in afara mvp1.
 
 consola finala include o harta OpenStreetMap centrata pe calea bucuresti din
-brasov, cu patru intersectii simulate si posibilitatea de a configura intre
-0 si 500 de masini. la congestie, vehiculele sunt directionate demonstrativ
+brasov, cu patru puncte de control simulate, inclusiv sensul giratoriu calea
+bucuresti - bulevardul saturn - strada poienelor, si posibilitatea de a
+configura intre 0 si 500 de masini. la congestie, vehiculele sunt directionate demonstrativ
 pe trasee calculate de OSRM prin bulevardul saturn sau strada carpatilor.
 numarul de masini este o intrare de simulare si nu reprezinta trafic real
 masurat.

@@ -70,18 +70,18 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
     const intersections=[
-      {name:'intersectia 1 - calea bucuresti / bulevardul saturn',lat:45.6389657,lon:25.6289757},
-      {name:'intersectia 2 - calea bucuresti',lat:45.6366520,lon:25.6314584},
-      {name:'intersectia 3 - calea bucuresti / strada carpatilor',lat:45.6303868,lon:25.6382606},
-      {name:'intersectia 4 - calea bucuresti',lat:45.6286550,lon:25.6399188}
+      {name:'punct control 1 - calea bucuresti, zona astra',lat:45.6389657,lon:25.6289757},
+      {name:'sens giratoriu - calea bucuresti / bulevardul saturn / strada poienelor',lat:45.6342453,lon:25.6338813},
+      {name:'punct control 3 - calea bucuresti, zona astra sud',lat:45.6303868,lon:25.6382606},
+      {name:'punct control 4 - calea bucuresti, est zizin',lat:45.6286550,lon:25.6399188}
     ];
     const map=L.map('map').setView([45.635,25.619],14);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>',maxNativeZoom:19}).addTo(map);
-    const markers=intersections.map((item,index)=>L.marker([item.lat,item.lon]).addTo(map).bindPopup('<strong>'+item.name+'</strong><br>senzori si controler local simulat<br>nod '+(index+1)));
+    const markers=intersections.map((item,index)=>L.marker([item.lat,item.lon]).addTo(map).bindPopup('<strong>'+item.name+'</strong><br>senzori si controler local simulat<br>punct '+(index+1)+' din coridor'));
     const routeDefinitions=[
       {name:'coridor principal',waypoints:intersections.map(item=>[item.lat,item.lon]),color:'#1d4ed8',weight:5},
-      {name:'ruta alternativa pe bulevardul saturn',waypoints:[[45.6389657,25.6289757],[45.6426285,25.6342359],[45.6365776,25.6363640],[45.6303868,25.6382606]],color:'#f59e0b',weight:4},
-      {name:'ruta alternativa pe strada carpatilor',waypoints:[[45.6366520,25.6314584],[45.6385326,25.6199600],[45.6339078,25.6259664],[45.6286550,25.6399188]],color:'#f59e0b',weight:4}
+      {name:'ruta alternativa pe bulevardul saturn',waypoints:[[45.6389657,25.6289757],[45.6342453,25.6338813],[45.6365776,25.6363640],[45.6303868,25.6382606]],color:'#f59e0b',weight:4},
+      {name:'ruta alternativa pe strada carpatilor',waypoints:[[45.6389657,25.6289757],[45.6339078,25.6259664],[45.6334270,25.6266630],[45.6342453,25.6338813],[45.6286550,25.6399188]],color:'#f59e0b',weight:4}
     ];
     let routeData=[];
     let routeLayers=[];

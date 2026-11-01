@@ -64,7 +64,8 @@ aplicatia va fi disponibila la `http://127.0.0.1:5000/`.
 pagina principala este disponibila la `/` sau `/index.html` si include:
 
 - harta coridorului pilot din brasov;
-- patru intersectii simulate pe calea bucuresti;
+- patru puncte de control simulate pe calea bucuresti, dintre care unul este
+  sensul giratoriu calea bucuresti - bulevardul saturn - strada poienelor;
 - directionari alternative pe bulevardul saturn si strada carpatilor;
 - selectarea numarului de masini intre 0 si 500;
 - afisarea traficului simulat pe harta;
@@ -108,7 +109,7 @@ interfata foloseste serviciul public OSRM pentru prototip:
 https://router.project-osrm.org/route/v1/driving/
 ```
 
-la incarcarea hartii sunt cerute trei trasee cu geometrie completa: coridorul principal pe calea bucuresti, o ruta alternativa prin bulevardul saturn si o ruta alternativa prin strada carpatilor. punctele de control sunt coordonate preluate din openstreetmap si sunt trimise ca waypoints catre OSRM. numai geometria returnata de motor este desenata si folosita pentru pozitionarea vehiculelor. daca serviciul de rutare nu raspunde, aplicatia afiseaza `rutare indisponibila` si nu inventeaza linii de traseu.
+la incarcarea hartii sunt cerute trei trasee cu geometrie completa: coridorul principal pe calea bucuresti, o ruta alternativa prin bulevardul saturn si o ruta alternativa prin strada carpatilor. punctele de control sunt coordonate preluate din openstreetmap, inclusiv sensul giratoriu de la calea bucuresti - bulevardul saturn - strada poienelor, si sunt trimise ca waypoints catre OSRM. numai geometria returnata de motor este desenata si folosita pentru pozitionarea vehiculelor. daca serviciul de rutare nu raspunde, aplicatia afiseaza `rutare indisponibila` si nu inventeaza linii de traseu.
 
 serviciul public OSRM este potrivit pentru demonstratie, nu pentru productie sau trafic intens. pentru utilizare reala trebuie instalata o instanta OSRM proprie sau folosit un furnizor cu limite, autentificare si acord de nivel al serviciului.
 
