@@ -118,6 +118,13 @@ congestie calculat demonstrativ. Traffic Flow este live; pentru profiluri
 istorice pe zile si ore trebuie folosit Traffic Stats sau Historical Traffic
 Volumes, cu acces TomTom MOVE si licenta corespunzatoare.
 
+in consola principala, butonul `incarca TomTom` afiseaza separat starea live a
+zonei Astra. dupa incarcare poti introduce manual `351`, `400` sau `500` in
+selectorul de masini; TomTom ramane sursa live de viteza si congestie, iar
+numarul de masini ramane simulare locala pentru testarea rutelor alternative.
+cele doua surse nu sunt amestecate si nu se pretinde ca TomTom a furnizat
+numarul simulat de masini.
+
 ### conectarea initiala la TomTom
 
 1. deschide [TomTom Traffic API](https://developer.tomtom.com/traffic-api)
