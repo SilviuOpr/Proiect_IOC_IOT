@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>smartflow urban grid - tomtom traffic lab</title>
+  <style>
+    :root{font-family:Segoe UI,Arial,sans-serif;color:#172033;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}.top{background:#102a43;color:#fff;padding:24px 6vw}.top h1{margin:0 0 8px;font-size:28px}.top p{margin:0;color:#d9e7f5}.links a{color:#d9e7f5;margin-right:14px}main{max-width:1180px;margin:24px auto;padding:0 20px}.card{background:#fff;border:1px solid #d5dfeb;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #17203312}h2{font-size:18px;margin:0 0 14px}.muted{color:#60748a;font-size:13px}.demo{padding:10px 12px;border-left:4px solid #b45309;background:#fffbeb;color:#92400e;margin-bottom:16px}.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.controls label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#52657a}.controls select,.btn{padding:9px 12px;border:1px solid #b8c6d6;border-radius:7px;background:#fff}.btn{background:#1d4ed8;color:#fff;cursor:pointer}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric{padding:15px;border-left:4px solid #2563eb;background:#f4f8ff}.metric strong{display:block;font-size:24px}.good{color:#166534}.warn{color:#92400e}.bad{color:#991b1b}.status{padding:10px 12px;border-left:4px solid #64748b;background:#f8fafc}.source{font-size:12px;color:#60748a;word-break:break-word}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid #e8eef5}th{font-size:12px;color:#52657a;text-transform:uppercase}@media(max-width:800px){.cards{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.cards{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header class="top"><h1>smartflow urban grid</h1><p>tomtom traffic lab - date externe pentru decidenti</p><p class="links"><a href="observabilitate.html">observabilitate</a><a href="index.html">consola operator</a></p></header>
+  <main>
+    <div class="demo"><strong>mod separat:</strong> pagina foloseste TomTom Traffic Flow doar daca serverul are variabila <code>TOMTOM_API_KEY</code>. fara cheie, nu afiseaza valori inventate si indica exact configurarea lipsa. datele istorice pe zile si ore necesita Traffic Stats sau Historical Traffic Volumes, nu Traffic Flow.</div>
+    <section class="card"><h2>interogare trafic live TomTom</h2><div class="controls"><label>zona<select id="zone"><option value="astra">Calea Bucuresti - Astra</option><option value="giratoriu">sens giratoriu Calea Bucuresti / Saturn</option><option value="astraSud">Calea Bucuresti - Astra sud</option><option value="zizin">Calea Bucuresti - est Zizin</option></select></label><button class="btn" id="load">incarca date TomTom</button></div><p id="status" class="status">se verifica disponibilitatea configurarii...</p></section>
+    <section class="card"><h2>carduri pentru decidenti</h2><div class="cards"><div class="metric"><strong id="current-speed">-</strong><span>viteza curenta</span></div><div class="metric"><strong id="freeflow-speed">-</strong><span>viteza libera</span></div><div class="metric"><strong id="travel-time">-</strong><span>timp segment</span></div><div class="metric"><strong id="confidence">-</strong><span>calitate date</span></div></div><p class="source" id="source">sursa: neincarcata</p></section>
+    <section class="card"><h2>interpretare operationala</h2><table><tr><th>indicator</th><th>valoare</th><th>interpretare</th></tr><tr><td>nivel congestie</td><td id="congestion">-</td><td id="recommendation">asteapta o interogare</td></tr><tr><td>zona</td><td id="selected-zone">-</td><td>segmentul de drum cel mai apropiat de coordonata</td></tr><tr><td>tip date</td><td>live</td><td>nu este profil istoric</td></tr></table></section>
+    <section class="card"><h2>urmatorul pas pentru istoric</h2><p class="muted">dupa obtinerea accesului TomTom MOVE, rezultatele Traffic Stats pot alimenta carduri precum media de luni la 08:00, media de vineri la 17:00, abaterea fata de profil si topul segmentelor congestionate. aceste date vor fi importate separat in baza istorica si nu vor fi confundate cu masurarea live.</p></section>
+  </main>
+  <script>
+    const zone=document.getElementById('zone'),status=document.getElementById('status');
+    const labels={astra:'Calea Bucuresti - Astra',giratoriu:'sens giratoriu Calea Bucuresti / Saturn',astraSud:'Calea Bucuresti - Astra sud',zizin:'Calea Bucuresti - est Zizin'};
+    function setStatus(text,kind=''){status.textContent=text;status.className='status '+kind}
+    function parseData(payload){
+      const flow=payload.data.flowSegmentData||payload.data;
+      const current=flow.currentSpeed, freeflow=flow.freeFlowSpeed, time=flow.currentTravelTime, confidence=flow.confidence;
+      document.getElementById('current-speed').textContent=current===undefined?'-':current+' km/h';
+      document.getElementById('freeflow-speed').textContent=freeflow===undefined?'-':freeflow+' km/h';
+      document.getElementById('travel-time').textContent=time===undefined?'-':Math.round(time)+' s';
+      document.getElementById('confidence').textContent=confidence===undefined?'-':confidence;
+      const ratio=freeflow?1-current/freeflow:0; const level=ratio>.5?'ridicat':ratio>.25?'mediu':'scazut';
+      document.getElementById('congestion').textContent=level;
+      document.getElementById('recommendation').textContent=level==='ridicat'?'prioritizeaza verificarea si compara cu profilul istoric':'monitorizare normala';
+      document.getElementById('selected-zone').textContent=labels[payload.zone];
+      document.getElementById('source').textContent='sursa: TomTom Traffic Flow, primit la '+payload.receivedAt;
+    }
+    async function load(){setStatus('se incarca datele TomTom...');try{const response=await fetch('/api/tomtom/flow?zone='+encodeURIComponent(zone.value));const payload=await response.json();if(!response.ok)throw new Error(payload.error||'cerere respinsa');parseData(payload);setStatus('date live TomTom incarcate','good')}catch(error){setStatus(error.message,'bad');document.getElementById('source').textContent='sursa: indisponibila'}} 
+    document.getElementById('load').addEventListener('click',load);
+    fetch('/api/tomtom/status').then(response=>response.json()).then(data=>setStatus(data.configured?'cheia TomTom este configurata':'TOMTOM_API_KEY nu este configurata pe server',data.configured?'good':'warn')).catch(()=>setStatus('serverul nu a raspuns','bad'));
+  </script>
+</body>
+</html>

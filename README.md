@@ -101,6 +101,23 @@ situatia orasului si prioritatile, dar nu poate trimite comenzi. executarea
 rerutarii sau trimiterea agentilor ramane la operatori autorizati si este
 auditata.
 
+## laborator TomTom
+
+pagina separata `/tomtom.html` interogheaza TomTom Traffic Flow pentru
+segmentele pilot, daca serverul este pornit cu `TOMTOM_API_KEY`. cheia nu este
+scrisa in fisiere si nu este trimisa in browser. configurarea locala se face
+in PowerShell:
+
+```powershell
+$env:TOMTOM_API_KEY="cheia-ta-locala"
+npm start
+```
+
+pagina arata viteza curenta, viteza libera, timpul segmentului si un nivel de
+congestie calculat demonstrativ. Traffic Flow este live; pentru profiluri
+istorice pe zile si ore trebuie folosit Traffic Stats sau Historical Traffic
+Volumes, cu acces TomTom MOVE si licenta corespunzatoare.
+
 selectorul de masini modifica indicatorii si densitatea vizuala a traficului. pentru performanta, harta afiseaza cel mult 80 de markere, chiar daca valoarea simulata poate ajunge la 500.
 
 la peste 350 de masini, coridorul principal de pe calea bucuresti intra in congestie. harta afiseaza trasee alternative complete pe bulevardul saturn, strada carpatilor si spre cartierul noua-darste prin strada carpatilor, strada poienelor si strada prunului, fiecare calculat de la intrarea coridorului pana la destinatia sa. o parte dintre vehicule este redirectionata vizual pe aceste trasee. liniile sunt geometria reala returnata de motorul OSRM, iar vehiculele nu mai primesc offset artificial fata de strada. linia rosie reprezinta vehiculele ramase pe calea bucuresti aglomerata.
