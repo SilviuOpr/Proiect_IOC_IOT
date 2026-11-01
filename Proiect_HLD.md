@@ -2,9 +2,9 @@
 
 sistem: smartflow urban grid, sisteme cooperative inteligente de transport
 (c-its) si supervisory control and data acquisition (scada)  
-versiune: 5.0.0  
-mediu gazda: statie hp z6, rulare containerizata  
-domeniu de demonstratie: `https://smartflow.duckdns.org`  
+versiune: 5.1.0
+mediu curent: windows, node.js si server local static
+mediu planificat: docker compose pe statia hp z6
 scop: prototip academic izolat, fara comanda asupra infrastructurii reale
 
 ## 1. obiective si limite
@@ -29,11 +29,17 @@ interfata este servita prin `serve.js`, folosind `npm start`, la
 `http://127.0.0.1:4173/`. acest mod pastreaza referer-ul web necesar pentru
 tile-urile OpenStreetMap si evita deschiderea directa prin `file://`.
 
+tehnologiile implementate in prototip sunt html5, css3, javascript, node.js,
+npm, leaflet 1.9.4, openstreetmap, osrm si git/github. docker, nginx,
+fastapi, mosquitto, mtls operational, hmac operational, jwt, rbac,
+prometheus si grafana raman componente planificate sau simulate in interfata.
+
 ## 2. topologia serviciilor containerizate
 
-statia hp z6 ruleaza urmatoarele servicii. numai proxy-ul nginx este accesibil
-din exterior; toate celelalte servicii sunt accesibile doar in retele docker
-dedicate.
+in arhitectura tinta, statia hp z6 va rula urmatoarele servicii. numai proxy-ul
+nginx va fi accesibil din exterior; toate celelalte servicii vor fi accesibile
+doar in retele docker dedicate. in versiunea curenta, doar serverul local
+node.js este pornit efectiv.
 
 ```text
                          [client de demonstratie]
@@ -42,7 +48,7 @@ dedicate.
                     tls, rate limit, audit, rutare
                     /             |              \
                    /              |               \
-          [react c2 :3000] [fastapi :8000] [grafana :3001]
+      [html/css/javascript c2] [fastapi :8000] [grafana :3001]
                                   | \              |
                                   |  \             |
                          [mosquitto :8883]   [prometheus :9090]

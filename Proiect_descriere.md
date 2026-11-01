@@ -25,11 +25,13 @@ proiectul are trei piloni:
    (c2): aplica principiul management by exception si
    afiseaza prioritar urgente, blocaje, alerte de securitate si decizii ce
    necesita validare umana;
-2. analytics executiv: grafana prezinta debit, viteza, timp economisit,
-   incidente, disponibilitate, evenimente respinse si timpul de recuperare;
-3. simulator internet of things (iot): emuleaza patru intersectii, bucle la 10 m, 50 m, 100 m
-   si 200 m, vehicule de urgenta, senzori de mediu, ups/blackout si panouri
-   vms.
+2. analytics executiv: grafana este componenta planificata pentru debit, viteza,
+   timp economisit, incidente, disponibilitate, evenimente respinse si timpul
+   de recuperare;
+3. simulator internet of things (iot): in prototipul curent, javascript in
+   browser emuleaza traficul, patru intersectii, senzori, vehicule de urgenta,
+   ups/blackout si panouri vms; simulatorul iot separat este planificat pentru
+   integrarea mqtt.
 
 zona de teren este formata din senzori instalati in asfalt, senzori montati pe
 semafoare si cate un controler local pentru fiecare intersectie. senzorii din
@@ -60,11 +62,12 @@ de inmatriculare.
 - mod local sigur la pierderea conexiunii si test demonstrabil de failover;
 - dashboard grafana alimentat de prometheus, fara date personale.
 
-implementarea imediata se concentreaza pe m1 si m2: infrastructura,
-simulatorul, securitatea transportului, api-ul de baza, autentificarea cu
-roluri si o consola finala pentru profesor. integrarea cu echipamente
-reale, validarea fizica completa a senzorilor si machine learning raman in
-afara mvp1.
+prototipul actual livreaza consola web, harta cu leaflet si openstreetmap,
+rerutare pe strazi prin osrm, server local node.js si scenarii m4 simulate.
+implementarea urmatoare se concentreaza pe m1 si m2 reale: infrastructura,
+simulatorul mqtt, securitatea transportului, api-ul fastapi, autentificarea
+cu roluri si auditul persistent. integrarea cu echipamente reale, validarea
+fizica completa a senzorilor si machine learning raman in afara mvp1.
 
 consola finala include o harta OpenStreetMap centrata pe calea bucuresti din
 brasov, cu patru intersectii simulate si posibilitatea de a configura intre

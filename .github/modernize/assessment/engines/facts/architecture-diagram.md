@@ -18,8 +18,9 @@ flowchart TD
     end
     subgraph App["zona aplicatie"]
         FirewallApp["firewall intern"]
-        C2["react c2"]
+        C2["html css javascript c2"]
         Api["fastapi api"]
+        Map["leaflet openstreetmap osrm"]
     end
     subgraph Iot["zona internet of things"]
         FirewallIot["firewall iot"]
@@ -41,6 +42,7 @@ flowchart TD
     Nginx -->|"trafic intern"| FirewallApp
     FirewallApp -->|"rest si websocket"| C2
     C2 -->|"api cu rbac"| Api
+    C2 -->|"harta si rerutare pe strazi"| Map
     Api -->|"mqtt tls 1.3 si hmac"| FirewallIot
     FirewallIot -->|"acl pe topic"| Mqtt
     Simulator -->|"telemetrie mqtt mtls 1.3"| Mqtt
@@ -57,21 +59,23 @@ flowchart TD
 | strat | tehnologie | versiune | scop |
 | :--- | :--- | :--- | :--- |
 | edge | nginx reverse proxy | stabila | tls, rate limit si filtrare |
-| aplicatie | react | stabila | consola de comanda si control |
-| aplicatie | fastapi | stabila | api, autorizare si interlock |
-| mesaje | mosquitto mqtt cu mtls | stabila | telemetrie si comenzi de la dispozitive autorizate |
-| simulator | python | 3.x | patru noduri si vehicul de urgenta |
-| observabilitate | prometheus si grafana | stabile | metrici si panouri |
-| securitate | mtls 1.3, certificate, hmac-sha256 si rbac | n/a | identitate, integritate si control acces |
+| aplicatie | html5 css3 javascript | implementat | consola de comanda si control |
+| harta | leaflet 1.9.4 si openstreetmap | implementat | harta interactiva si tile-uri |
+| rutare | osrm | implementat | geometrie reala pe reteaua de strazi |
+| aplicatie | fastapi | planificat | api, autorizare si interlock |
+| mesaje | mosquitto mqtt cu mtls | planificat | telemetrie si comenzi de la dispozitive autorizate |
+| simulator | javascript in browser | simulat | trafic, senzori si scenarii m4 |
+| observabilitate | prometheus si grafana | planificat | metrici si panouri |
+| securitate | mtls 1.3, certificate, hmac-sha256 si rbac | simulat/documentat | identitate, integritate si control acces |
+| runtime | node.js si npm | implementat | server static local si pornire |
 
 ### data storage and external services
 
-prototipul foloseste prometheus pentru serii de timp si grafana pentru
-vizualizare. nu exista baze de date cu informatii personale. brokerul mqtt
-transmite telemetrie agregata numai de la dispozitive cu certificate
-individuale validate prin autentificare mutuala tls (mtls). controlerul local
-si backendul aplica validari de plauzibilitate, redundanta si calibrare;
-serviciile interne nu sunt expuse direct pe internet.
+prototipul curent foloseste browserul, node.js, leaflet, tile-uri
+openstreetmap si osrm pentru harta si rerutare. nu exista baze de date si nu
+se colecteaza informatii personale. brokerul mqtt, fastapi, prometheus,
+grafana si certificatele mtls sunt componente ale arhitecturii tinta si nu
+sunt pornite in versiunea curenta.
 
 ### key architectural decisions
 
@@ -91,7 +95,8 @@ serviciile interne nu sunt expuse direct pe internet.
 flowchart LR
     subgraph Presentation["prezentare"]
         cBrowser["client"]
-        cC2["consola c2"]
+        cC2["consola c2 html css javascript"]
+        cMap["leaflet openstreetmap osrm"]
         cGrafana["grafana"]
     end
     subgraph Business["logica de business"]
@@ -116,7 +121,8 @@ flowchart LR
 
     cBrowser -->|"https tls 1.3"| cEdge
     cEdge -->|"trafic filtrat"| cC2
-    cC2 -->|"rest si websocket"| cApi
+    cC2 -->|"harta"| cMap
+    cC2 -->|"rest si websocket planificat"| cApi
     cApi -->|"verifica"| cAuth
     cApi -->|"valideaza"| cInterlock
     cApi -->|"verifica increderea"| cSensorValidation
@@ -137,9 +143,10 @@ flowchart LR
 | componenta | strat | tip | responsabilitate |
 | :--- | :--- | :--- | :--- |
 | client | prezentare | client extern | trimite cereri prin https |
-| consola c2 | prezentare | interfata web | afiseaza exceptii si cere confirmari |
+| consola c2 | prezentare | html css javascript | afiseaza exceptii si cere confirmari |
+| harta si rutare | prezentare | leaflet openstreetmap osrm | afiseaza trasee reale pe strazi |
 | grafana | prezentare | observabilitate | afiseaza metrici si recuperare |
-| api fastapi | business | serviciu web | valideaza cereri si publica decizii |
+| api fastapi | business | serviciu web planificat | valideaza cereri si publica decizii |
 | autorizare rbac | business | control acces | verifica rolul si tokenul |
 | interlock siguranta | business | control failsafe | blocheaza stari conflictuale |
 | broker mqtt mtls | mesagerie | broker | distribuie mesaje doar de la dispozitive certificate |
