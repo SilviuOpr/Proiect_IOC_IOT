@@ -118,6 +118,59 @@ congestie calculat demonstrativ. Traffic Flow este live; pentru profiluri
 istorice pe zile si ore trebuie folosit Traffic Stats sau Historical Traffic
 Volumes, cu acces TomTom MOVE si licenta corespunzatoare.
 
+### conectarea initiala la TomTom
+
+1. deschide [TomTom Traffic API](https://developer.tomtom.com/traffic-api)
+   si creeaza sau acceseaza contul TomTom MOVE.
+2. activeaza serviciul Traffic API / Traffic Flow si accepta conditiile
+   afisate de TomTom.
+3. copiaza API key-ul din portalul MOVE. cheia este secreta; nu o salva in
+   repository, nu o pune in `index.html` si nu o trimite in chat.
+4. deschide un PowerShell nou si porneste serverul cu cheia setata doar pentru
+   sesiunea curenta:
+
+```powershell
+cd C:\Users\Silviu\Desktop\DezvJocuriUnity\Git\Proiect_IOC_IOT
+$env:TOMTOM_API_KEY="cheia-copiata-din-portal"
+npm start
+```
+
+5. verifica mai intai ca serverul vede configurarea, fara sa afisezi cheia:
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:4173/api/tomtom/status -UseBasicParsing
+```
+
+raspunsul asteptat este:
+
+```json
+{"provider":"tomtom","configured":true}
+```
+
+6. deschide `http://127.0.0.1:4173/tomtom.html`, selecteaza o zona si apasa
+   `incarca date TomTom`.
+7. pentru un test direct al unei zone:
+
+```powershell
+Invoke-WebRequest "http://127.0.0.1:4173/api/tomtom/flow?zone=astra" -UseBasicParsing
+```
+
+zonele disponibile sunt `astra`, `giratoriu`, `astraSud` si `zizin`.
+serverul transforma coordonata zonei in cerere TomTom Flow Segment Data si
+returneaza doar raspunsul necesar interfetei. daca cheia lipseste, endpointul
+raspunde controlat cu `503`; daca TomTom respinge cererea, eroarea este
+afisata fara a expune cheia.
+
+pentru securitate, inchide PowerShell dupa test sau elimina cheia din sesiune:
+
+```powershell
+Remove-Item Env:TOMTOM_API_KEY
+```
+
+Traffic Flow furnizeaza date live. interogari istorice de tipul luni la
+08:00 sau vineri la 17:00 necesita acces separat la Traffic Stats ori
+Historical Traffic Volumes.
+
 selectorul de masini modifica indicatorii si densitatea vizuala a traficului. pentru performanta, harta afiseaza cel mult 80 de markere, chiar daca valoarea simulata poate ajunge la 500.
 
 la peste 350 de masini, coridorul principal de pe calea bucuresti intra in congestie. harta afiseaza trasee alternative complete pe bulevardul saturn, strada carpatilor si spre cartierul noua-darste prin strada carpatilor, strada poienelor si strada prunului, fiecare calculat de la intrarea coridorului pana la destinatia sa. o parte dintre vehicule este redirectionata vizual pe aceste trasee. liniile sunt geometria reala returnata de motorul OSRM, iar vehiculele nu mai primesc offset artificial fata de strada. linia rosie reprezinta vehiculele ramase pe calea bucuresti aglomerata.
