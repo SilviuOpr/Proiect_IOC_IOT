@@ -22,7 +22,7 @@ consola finala include o harta OpenStreetMap centrata pe calea bucuresti din
 brasov. harta afiseaza patru puncte de control simulate, inclusiv sensul
 giratoriu calea bucuresti - bulevardul saturn - strada poienelor. rutele
 alternative complete urmeaza bulevardul saturn, strada carpatilor si directia spre
-cartierul noua-darste prin strada zorilor, strada poienelor si strada lacurilor.
+cartierul noua-darste prin strada carpatilor, strada poienelor si strada prunului.
 geometria rutelor este
 calculata de OSRM pe reteaua reala de strazi. permite configurarea unui volum
 de la 0 la 500 de masini. marker-ele, traseul si masinile sunt elemente de

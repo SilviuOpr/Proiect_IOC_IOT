@@ -74,7 +74,7 @@ brasov, cu patru puncte de control simulate, inclusiv sensul giratoriu calea
 bucuresti - bulevardul saturn - strada poienelor, si posibilitatea de a
 configura intre 0 si 500 de masini. la congestie, vehiculele sunt directionate demonstrativ
 pe trasee complete calculate de OSRM prin bulevardul saturn, strada carpatilor sau spre
-cartierul noua-darste prin strada zorilor, strada poienelor si strada lacurilor.
+cartierul noua-darste prin strada carpatilor, strada poienelor si strada prunului.
 numarul de masini este o intrare de simulare si nu reprezinta trafic real
 masurat.
 
