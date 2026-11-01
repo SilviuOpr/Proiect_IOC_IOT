@@ -104,12 +104,12 @@ auditata.
 ## laborator TomTom
 
 pagina separata `/tomtom.html` interogheaza TomTom Traffic Flow pentru
-segmentele pilot, daca serverul este pornit cu `TOMTOM_API_KEY`. cheia nu este
+segmentele pilot, daca serverul este pornit cu `TOMTOM_TRAFFIC_API_KEY`. cheia nu este
 scrisa in fisiere si nu este trimisa in browser. configurarea locala se face
 in PowerShell:
 
 ```powershell
-$env:TOMTOM_API_KEY="cheia-ta-locala"
+$env:TOMTOM_TRAFFIC_API_KEY="cheia-ta-locala"
 npm start
 ```
 
@@ -138,7 +138,7 @@ numarul simulat de masini.
 
 ```powershell
 cd C:\Users\Silviu\Desktop\DezvJocuriUnity\Git\Proiect_IOC_IOT
-$env:TOMTOM_API_KEY="cheia-copiata-din-portal"
+$env:TOMTOM_TRAFFIC_API_KEY="cheia-copiata-din-portal"
 npm start
 ```
 
@@ -171,8 +171,13 @@ afisata fara a expune cheia.
 pentru securitate, inchide PowerShell dupa test sau elimina cheia din sesiune:
 
 ```powershell
-Remove-Item Env:TOMTOM_API_KEY
+Remove-Item Env:TOMTOM_TRAFFIC_API_KEY -ErrorAction SilentlyContinue
+Remove-Item Env:TOMTOM_API_KEY -ErrorAction SilentlyContinue
 ```
+
+pentru compatibilitate cu configurari mai vechi, serverul accepta inca si
+`TOMTOM_API_KEY`, dar pentru Traffic API este recomandata variabila explicita
+`TOMTOM_TRAFFIC_API_KEY`.
 
 Traffic Flow furnizeaza date live. interogari istorice de tipul luni la
 08:00 sau vineri la 17:00 necesita acces separat la Traffic Stats ori

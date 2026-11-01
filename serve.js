@@ -4,7 +4,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname);
 const port = Number(process.env.PORT || 4173);
-const tomtomKey = process.env.TOMTOM_API_KEY || "";
+const tomtomKey = process.env.TOMTOM_TRAFFIC_API_KEY || process.env.TOMTOM_API_KEY || "";
 const tomtomPoints = {
   astra: "45.6389657,25.6289757",
   giratoriu: "45.6342453,25.6338813",
@@ -39,7 +39,7 @@ const server = http.createServer((request, response) => {
     }
     if (!tomtomKey) {
       response.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
-      response.end(JSON.stringify({ error: "TOMTOM_API_KEY nu este configurata pe server" }));
+      response.end(JSON.stringify({ error: "TOMTOM_TRAFFIC_API_KEY nu este configurata pe server" }));
       return;
     }
 
