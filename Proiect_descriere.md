@@ -136,9 +136,12 @@ expuse direct pe internet.
 
 ### 4.2 identitate si autorizare
 
-rolurile sunt `operator`, `supervizor`, `administrator` si `vizualizator`.
-drepturile sunt verificate la fiecare endpoint si actiune, nu doar in
-interfata. actiunile sensibile necesita confirmare, durata maxima si motiv.
+rolurile sunt `admin`, `operator` si `viewer`. admin gestioneaza utilizatori,
+roluri, configurari si politici; operatorul monitorizeaza harta, alertele si
+traficul si poate porni rerutarea aprobata; viewerul poate doar vizualiza
+harta, metricile si rapoartele. drepturile sunt verificate la fiecare
+endpoint si actiune, nu doar in interfata. actiunile sensibile necesita
+confirmare, durata maxima si motiv.
 tokenurile expirate, issuerul sau audience gresite si rolurile insuficiente
 sunt respinse fara mesaje care pot ajuta un atacator.
 

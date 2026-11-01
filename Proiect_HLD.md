@@ -98,8 +98,13 @@ node.js este pornit efectiv.
 
 ### 4.1 identitate si acces
 
-- roluri distincte: `operator`, `supervizor`, `administrator` si
-  `vizualizator`;
+- roluri distincte: `admin`, `operator` si `viewer`;
+- `admin` gestioneaza utilizatori, roluri, configurari si politici si poate
+  aproba operatii sensibile;
+- `operator` monitorizeaza harta, alertele si traficul si poate porni rerutarea
+  sau scenarii aprobate, fara sa schimbe politicile;
+- `viewer` are acces numai la harta, metrici si rapoarte si nu poate trimite
+  comenzi;
 - principiul privilegiului minim se aplica atat in api, cat si in grafana,
   mqtt si docker;
 - parolele sunt pastrate numai sub forma hash cu un algoritm modern si cost

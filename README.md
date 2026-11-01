@@ -4,6 +4,18 @@ prototip academic pentru monitorizarea si controlul unui coridor urban cu senzor
 
 arhitectura tinta completa este disponibila in [arhitectura_smartflow_finala.drawio](./arhitectura_smartflow_finala.drawio). diagrama include docker compose, vpn pentru teren, firewall-uri, mosquitto, hmac, api, observabilitate si legenda tehnologiilor.
 
+## roluri utilizatori
+
+| rol | permisiuni |
+|---|---|
+| `admin` | gestioneaza utilizatori, roluri, configurari si politici; poate aproba operatii sensibile |
+| `operator` | monitorizeaza harta, alertele si traficul; poate porni rerutarea si scenarii aprobate |
+| `viewer` | vizualizeaza harta, metricile si rapoartele; nu poate trimite comenzi |
+
+rolurile urmeaza principiul privilegiului minim si vor fi aplicate prin
+autentificare cu json web token (jwt) si control de acces bazat pe roluri
+(rbac) in api.
+
 ## statut fata de milestone-uri
 
 | milestone | statut | ce este demonstrabil acum | ce lipseste pentru acceptarea completa |
