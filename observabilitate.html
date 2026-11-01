@@ -21,13 +21,14 @@
 <body>
   <header class="top"><h1>smartflow urban grid</h1><p>pagina de observabilitate si sanatate a platformei</p><p class="links"><a href="index.html">consola operator</a><a href="test.html">centrul de testare</a><a href="arhitectura_smartflow_finala.svg">arhitectura svg</a></p></header>
   <main>
-    <div class="demo"><strong>mod demonstratie:</strong> toate valorile de mai jos sunt fictive si simulate pentru prezentarea interfetei. nu reprezinta metrici colectate din infrastructura reala.</div>
+    <div class="demo"><strong>mod demonstratie:</strong> metricile platformei si starea intersectiilor sunt fictive. cardul TomTom de mai jos foloseste date reale salvate local, atunci cand colectorul este pornit si cheia este configurata.</div>
     <div class="grid">
       <section class="card full"><h2>rezumat sistem</h2><div class="metric"><strong>99.94%</strong><small>disponibilitate simulata</small></div><div class="metric"><strong>184 ms</strong><small>latenta api p95</small></div><div class="metric"><strong>1,248</strong><small>mesaje mqtt/minut</small></div><div class="metric"><strong>0</strong><small>alerte critice</small></div></section>
       <section class="card wide"><h2>trafic mesaje mqtt</h2><p class="muted">mesaje acceptate pe ultimele 12 intervale fictive</p><div class="bars"><i class="bar" style="height:35%"><span>10:00</span></i><i class="bar" style="height:48%"><span>10:05</span></i><i class="bar" style="height:43%"><span>10:10</span></i><i class="bar" style="height:62%"><span>10:15</span></i><i class="bar" style="height:70%"><span>10:20</span></i><i class="bar warn" style="height:82%"><span>10:25</span></i><i class="bar" style="height:74%"><span>10:30</span></i><i class="bar" style="height:66%"><span>10:35</span></i></div></section>
       <section class="card side"><h2>sanatate servicii</h2><div class="status"><span class="dot"></span>node.js static server <span class="tag">activ</span></div><div class="status"><span class="dot warn"></span>fastapi <span class="tag">planificat</span></div><div class="status"><span class="dot warn"></span>mosquitto <span class="tag">simulat</span></div><div class="status"><span class="dot warn"></span>prometheus <span class="tag">planificat</span></div><div class="status"><span class="dot warn"></span>grafana <span class="tag">planificat</span></div></section>
       <section class="card wide"><h2>latenta api si procesare</h2><p class="muted">grafic fictiv pregatit pentru integrarea cu prometheus</p><div class="spark"></div><p class="muted">p50: 92 ms &nbsp; p95: 184 ms &nbsp; p99: 310 ms</p></section>
       <section class="card side"><h2>stare segmente</h2><table><tr><th>segment</th><th>stare</th></tr><tr><td>edge</td><td class="good">protejat</td></tr><tr><td>aplicatie</td><td class="good">normal</td></tr><tr><td>internet of things</td><td class="warn">simulat</td></tr><tr><td>teren</td><td class="warn">simulat</td></tr></table></section>
+      <section class="card full"><h2>istoric trafic TomTom salvat local</h2><p class="muted" id="tomtom-history-status">se citesc snapshot-urile din baza SQLite...</p><table><thead><tr><th>zona</th><th>ultimul interval</th><th>viteza medie</th><th>viteza libera</th><th>timp mediu</th><th>snapshot-uri</th></tr></thead><tbody id="tomtom-history"><tr><td colspan="6">se incarca...</td></tr></tbody></table><p class="muted">datele sunt colectate in fundal de server si citite din cache la refresh. pentru istoric de o luna real, Traffic Stats necesita acces separat fata de Traffic Flow.</p></section>
       <section class="card full"><h2>stare intersectii si puncte de control</h2><p class="muted">vedere de ansamblu pentru utilizatori cu rol de viewer, inclusiv conducere si factori de decizie. valorile sunt fictive.</p><div class="intersection-grid">
         <article class="intersection"><h3>punct 1 - calea bucuresti, zona astra <span class="tag">normal</span></h3><p>trafic: 38% &nbsp; semafor: sincronizat</p><div class="traffic"><i style="width:38%"></i></div><p>senzori: 2/2 activi &nbsp; ultima telemetrie: 12 s</p></article>
         <article class="intersection warn"><h3>punct 2 - sens giratoriu calea bucuresti / saturn <span class="tag">atentie</span></h3><p>trafic: 72% &nbsp; semafor: incarcare ridicata</p><div class="traffic"><i class="warn" style="width:72%"></i></div><p>senzori: 2/2 activi &nbsp; rerutare: pregatita</p></article>
@@ -40,5 +41,21 @@
       <section class="card side"><h2>nota de implementare</h2><p class="muted">aceasta pagina este un mockup frontend. in m1 real, datele vor veni din prometheus, iar panourile vor putea fi reconstruite in grafana.</p><span class="tag">date fictive</span></section>
     </div>
   </main>
+  <script>
+    const historyZones=['astra','giratoriu','astraSud','zizin'];
+    const historyLabels={astra:'Astra',giratoriu:'giratoriu',astraSud:'Astra sud',zizin:'est Zizin'};
+    Promise.all(historyZones.map(zone=>fetch('/api/tomtom/history?zone='+zone+'&days=30').then(response=>response.json())))
+      .then(results=>{
+        const rows=results.flatMap(result=>{
+          const last=result.rows[result.rows.length-1];
+          return last?[{zone:result.zone,row:last}]:[];
+        });
+        const table=document.getElementById('tomtom-history');
+        if(!rows.length){table.innerHTML='<tr><td colspan="6">nu exista inca snapshot-uri salvate</td></tr>';document.getElementById('tomtom-history-status').textContent='colectorul nu a salvat inca date.';return}
+        table.innerHTML=rows.map(item=>'<tr><td>'+historyLabels[item.zone]+'</td><td>'+item.row.hour.replace('T',' ')+':00</td><td>'+item.row.averageSpeed+' km/h</td><td>'+item.row.averageFreeFlowSpeed+' km/h</td><td>'+item.row.averageTravelTime+' s</td><td>'+item.row.samples+'</td></tr>').join('');
+        document.getElementById('tomtom-history-status').textContent='date reale din SQLite, agregate pe ora; ultima zona citita: '+rows[rows.length-1].zone;
+      })
+      .catch(()=>{document.getElementById('tomtom-history-status').textContent='baza TomTom nu este disponibila; porneste serverul SmartFlow.'});
+  </script>
 </body>
 </html>

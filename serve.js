@@ -1,10 +1,29 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const { DatabaseSync } = require("node:sqlite");
 
 const root = path.resolve(__dirname);
 const port = Number(process.env.PORT || 4173);
 const tomtomKey = process.env.TOMTOM_TRAFFIC_API_KEY || process.env.TOMTOM_API_KEY || "";
+const collectorIntervalMs = Math.max(Number(process.env.TOMTOM_COLLECTOR_INTERVAL_MS || 300000), 30000);
+const dataDirectory = path.join(root, "data");
+fs.mkdirSync(dataDirectory, { recursive: true });
+const database = new DatabaseSync(path.join(dataDirectory, "tomtom.sqlite"));
+database.exec(`
+  CREATE TABLE IF NOT EXISTS traffic_observations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zone TEXT NOT NULL,
+    observed_at TEXT NOT NULL,
+    current_speed REAL,
+    free_flow_speed REAL,
+    travel_time_seconds REAL,
+    confidence REAL,
+    raw_json TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_traffic_observations_zone_time
+    ON traffic_observations(zone, observed_at);
+`);
 const tomtomPoints = {
   astra: "45.6389657,25.6289757",
   giratoriu: "45.6342453,25.6338813",
@@ -19,12 +38,83 @@ const mimeTypes = {
   ".svg": "image/svg+xml",
 };
 
+function sendJson(response, status, payload) {
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify(payload));
+}
+
+function getFlowUrl(point) {
+  const url = new URL("https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json");
+  url.searchParams.set("key", tomtomKey);
+  url.searchParams.set("point", point);
+  url.searchParams.set("unit", "KMPH");
+  return url;
+}
+
+async function fetchTomTomFlow(zone) {
+  const point = tomtomPoints[zone];
+  if (!point) {
+    throw new Error("zona TomTom necunoscuta");
+  }
+  const tomtomResponse = await fetch(getFlowUrl(point));
+  const payload = await tomtomResponse.json();
+  if (!tomtomResponse.ok) {
+    throw new Error(`TomTom a respins cererea (${tomtomResponse.status})`);
+  }
+  const flow = payload.flowSegmentData || payload;
+  const observedAt = new Date().toISOString();
+  database.prepare(`
+    INSERT INTO traffic_observations
+      (zone, observed_at, current_speed, free_flow_speed, travel_time_seconds, confidence, raw_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    zone,
+    observedAt,
+    Number(flow.currentSpeed) || null,
+    Number(flow.freeFlowSpeed) || null,
+    Number(flow.currentTravelTime) || null,
+    Number(flow.confidence) || null,
+    JSON.stringify(payload),
+  );
+  return { provider: "tomtom", zone, point, receivedAt: observedAt, data: payload, source: "api" };
+}
+
+function getLatestObservation(zone) {
+  return database.prepare(`
+    SELECT zone, observed_at AS receivedAt, current_speed AS currentSpeed,
+      free_flow_speed AS freeFlowSpeed, travel_time_seconds AS currentTravelTime,
+      confidence
+    FROM traffic_observations
+    WHERE zone = ?
+    ORDER BY observed_at DESC
+    LIMIT 1
+  `).get(zone);
+}
+
+async function collectAllZones() {
+  if (!tomtomKey) {
+    return;
+  }
+  for (const zone of Object.keys(tomtomPoints)) {
+    try {
+      await fetchTomTomFlow(zone);
+      console.log(`tomtom collector: ${zone} salvat`);
+    } catch (error) {
+      console.error(`tomtom collector: ${zone} esuat: ${error.message}`);
+    }
+  }
+}
+
 const server = http.createServer((request, response) => {
   const requestPath = decodeURIComponent((request.url || "/").split("?")[0]);
 
   if (requestPath === "/api/tomtom/status") {
-    response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    response.end(JSON.stringify({ provider: "tomtom", configured: Boolean(tomtomKey) }));
+    sendJson(response, 200, {
+      provider: "tomtom",
+      configured: Boolean(tomtomKey),
+      storage: "sqlite",
+      collectorIntervalSeconds: collectorIntervalMs / 1000,
+    });
     return;
   }
 
@@ -33,33 +123,49 @@ const server = http.createServer((request, response) => {
     const zone = query.get("zone") || "astra";
     const point = tomtomPoints[zone];
     if (!point) {
-      response.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
-      response.end(JSON.stringify({ error: "zona TomTom necunoscuta" }));
+      sendJson(response, 400, { error: "zona TomTom necunoscuta" });
       return;
     }
-    if (!tomtomKey) {
-      response.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
-      response.end(JSON.stringify({ error: "TOMTOM_TRAFFIC_API_KEY nu este configurata pe server" }));
+    const latest = getLatestObservation(zone);
+    if (!latest) {
+      sendJson(response, 503, {
+        error: tomtomKey
+          ? "nu exista date salvate; colectorul TomTom nu a obtinut inca un snapshot"
+          : "TOMTOM_TRAFFIC_API_KEY nu este configurata pe server",
+      });
       return;
     }
-
-    const tomtomUrl = new URL("https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json");
-    tomtomUrl.searchParams.set("key", tomtomKey);
-    tomtomUrl.searchParams.set("point", point);
-    tomtomUrl.searchParams.set("unit", "KMPH");
-    fetch(tomtomUrl).then(async (tomtomResponse) => {
-      const payload = await tomtomResponse.json();
-      if (!tomtomResponse.ok) {
-        response.writeHead(tomtomResponse.status, { "Content-Type": "application/json; charset=utf-8" });
-        response.end(JSON.stringify({ error: "TomTom a respins cererea", details: payload }));
-        return;
-      }
-      response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      response.end(JSON.stringify({ provider: "tomtom", zone, point, receivedAt: new Date().toISOString(), data: payload }));
-    }).catch(() => {
-      response.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
-      response.end(JSON.stringify({ error: "serviciul TomTom nu a raspuns" }));
+    sendJson(response, 200, {
+      provider: "tomtom",
+      zone,
+      point,
+      receivedAt: latest.receivedAt,
+      source: "sqlite-cache",
+      data: { flowSegmentData: latest },
     });
+    return;
+  }
+
+  if (requestPath === "/api/tomtom/history") {
+    const query = new URL(request.url || "/", "http://127.0.0.1").searchParams;
+    const zone = query.get("zone") || "astra";
+    const days = Math.min(Math.max(Number(query.get("days") || 30), 1), 31);
+    if (!tomtomPoints[zone]) {
+      sendJson(response, 400, { error: "zona TomTom necunoscuta" });
+      return;
+    }
+    const rows = database.prepare(`
+      SELECT substr(observed_at, 1, 13) AS hour,
+        ROUND(AVG(current_speed), 1) AS averageSpeed,
+        ROUND(AVG(free_flow_speed), 1) AS averageFreeFlowSpeed,
+        ROUND(AVG(travel_time_seconds), 1) AS averageTravelTime,
+        COUNT(*) AS samples
+      FROM traffic_observations
+      WHERE zone = ? AND observed_at >= datetime('now', ?)
+      GROUP BY substr(observed_at, 1, 13)
+      ORDER BY hour ASC
+    `).all(zone, `-${days} days`);
+    sendJson(response, 200, { provider: "tomtom", zone, days, source: "sqlite", rows });
     return;
   }
 
@@ -90,4 +196,8 @@ const server = http.createServer((request, response) => {
 
 server.listen(port, "127.0.0.1", () => {
   console.log(`smartflow urban grid: http://127.0.0.1:${port}/`);
+  if (tomtomKey) {
+    collectAllZones();
+    setInterval(collectAllZones, collectorIntervalMs);
+  }
 });

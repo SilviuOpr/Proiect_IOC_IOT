@@ -196,6 +196,37 @@ Traffic Flow furnizeaza date live. interogari istorice de tipul luni la
 08:00 sau vineri la 17:00 necesita acces separat la Traffic Stats ori
 Historical Traffic Volumes.
 
+### colectare in fundal si cache local
+
+serverul interogheaza TomTom in fundal, salveaza snapshot-urile in
+`data/tomtom.sqlite` si pagina citeste ultimul rezultat din cache. refresh-ul
+paginii nu mai consuma o interogare TomTom. implicit, colectorul ruleaza la
+fiecare 5 minute pentru cele patru zone; intervalul poate fi schimbat fara
+modificarea codului:
+
+colectorul foloseste SQLite inclus in Node.js si necesita Node.js `22.5.0` sau
+mai nou.
+
+```powershell
+$env:TOMTOM_COLLECTOR_INTERVAL_MS="300000"
+npm start
+```
+
+endpointurile sunt:
+
+- `/api/tomtom/flow?zone=astra` - ultimul snapshot salvat local;
+- `/api/tomtom/history?zone=astra&days=30` - agregari orare din SQLite;
+- `/api/tomtom/status` - configurare si intervalul colectorului.
+
+Traffic Stats este un produs istoric separat. documentatia oficiala descrie
+analiza pe ruta, analiza pe arie si Traffic Volume, dar Traffic Volume
+functioneaza prin job asincron si poate necesita trial sau acces MOVE separat.
+nu pornesc automat joburi istorice de o luna cu cheia Traffic API, deoarece
+aceasta ar putea sa nu aiba produsul Traffic Stats activ si ar putea crea joburi
+cu consum sau limite de cont. dupa confirmarea accesului, se poate adauga un
+import controlat si carduri pentru luni la 08:00, vineri la 17:00, viteza
+medie, timp de calatorie si volum estimat.
+
 selectorul de masini modifica indicatorii si densitatea vizuala a traficului. pentru performanta, harta afiseaza cel mult 80 de markere, chiar daca valoarea simulata poate ajunge la 500.
 
 la peste 350 de masini, coridorul principal de pe calea bucuresti intra in congestie. harta afiseaza trasee alternative complete pe bulevardul saturn, strada carpatilor si spre cartierul noua-darste prin strada carpatilor, strada poienelor si strada prunului, fiecare calculat de la intrarea coridorului pana la destinatia sa. o parte dintre vehicule este redirectionata vizual pe aceste trasee. liniile sunt geometria reala returnata de motorul OSRM, iar vehiculele nu mai primesc offset artificial fata de strada. linia rosie reprezinta vehiculele ramase pe calea bucuresti aglomerata.
