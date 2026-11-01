@@ -24,6 +24,7 @@ flowchart TD
         C2["html css javascript c2"]
         Api["fastapi api"]
         Map["leaflet openstreetmap osrm"]
+        Collector["colector TomTom server-side"]
     end
     subgraph Iot["zona internet of things"]
         FirewallIot["firewall iot"]
@@ -40,6 +41,10 @@ flowchart TD
     subgraph Observability["zona observabilitate"]
         Grafana["grafana bi"]
         Prometheus["prometheus metrici"]
+        TomTomDb[("sqlite snapshot-uri TomTom")]
+    end
+    subgraph ExternalTraffic["serviciu extern trafic"]
+        TomTom["TomTom Traffic API"]
     end
 
     Browser -->|"https tls 1.3"| FirewallEdge
@@ -59,6 +64,9 @@ flowchart TD
     LocalController -->|"mqtt mtls 1.3 si hmac"| Vpn
     Api -->|"metrici"| Prometheus
     Grafana -->|"promql intern"| Prometheus
+    TomTom -->|"https tls 1.3"| Collector
+    Collector -->|"snapshot validat"| TomTomDb
+    TomTomDb -->|"date cache-uite"| C2
     Simulator -.->|"canal de avarie si mod local"| Api
 ~~~
 
@@ -75,6 +83,7 @@ flowchart TD
 | mesaje | mosquitto mqtt cu mtls | planificat | primeste, verifica si distribuie mesajele mqtt pe topicuri autorizate |
 | simulator | javascript in browser | simulat | trafic, senzori si scenarii m4 |
 | observabilitate | prometheus si grafana | planificat | metrici si panouri |
+| date externe | TomTom Traffic API si SQLite | implementat | viteza si congestie live colectate server-side; snapshot-uri locale |
 | securitate | vpn wireguard sau ipsec | planificat | tunel privat pentru controlerele din teren |
 | securitate | mtls 1.3, certificate, hmac-sha256 si rbac | simulat/documentat | identitate, integritate si control acces |
 | runtime | node.js si npm | implementat | server static local si pornire |
@@ -82,7 +91,12 @@ flowchart TD
 ### data storage and external services
 
 prototipul curent foloseste browserul, node.js, leaflet, tile-uri
-openstreetmap si osrm pentru harta si rerutare. arhitectura tinta ruleaza
+openstreetmap si osrm pentru harta si rerutare. TomTom Traffic API este accesat
+doar de server prin HTTPS, iar cheia ramane in variabila de mediu si nu ajunge
+in browser. raspunsul este verificat pentru zona, timestamp, provider si campuri
+numerice inainte de a fi salvat in SQLite. observabilitatea citeste snapshot-uri
+cache-uite si afiseaza sursa si momentul colectarii; datele simulate sunt
+marcate separat. arhitectura tinta ruleaza
 serviciile in docker compose, iar senzorii ajung la broker printr-un tunel vpn
 si mTLS. mosquitto este brokerul mqtt: primeste mesajele de la senzori,
 verifica identitatea si acl-ul pe topic, apoi le distribuie serviciilor
@@ -101,6 +115,8 @@ nu exista baze de date operationale in versiunea curenta.
   atunci cand api-ul, brokerul sau canalul principal nu este disponibil.
 - mtls autentifica dispozitivul, iar validarea fizica, redundanta si calibrarea
   reduc riscul ca un dispozitiv autorizat sa transmita valori falsificate.
+- TomTom este tratat ca sursa externa necontrolata: numai colectorul server-side
+  poate interoga API-ul, iar interfata nu accepta valori TomTom trimise de client.
 
 ## component relationships
 
@@ -132,6 +148,12 @@ flowchart LR
         cLocal["controler local intersectie"]
         cSimulator["simulator iot"]
         cMetrics["prometheus"]
+        cTomTomCollector["colector TomTom server-side"]
+        cProvenance["validare provenienta si schema"]
+        cTomTomDb[("sqlite snapshot-uri")]
+    end
+    subgraph ExternalTrafficLayer["serviciu extern"]
+        cTomTom["TomTom Traffic API"]
     end
 
     cBrowser -->|"https tls 1.3"| cEdge
@@ -151,6 +173,10 @@ flowchart LR
     cLocal -->|"mqtt mtls si hmac"| cNetwork
     cApi -->|"metrici"| cMetrics
     cGrafana -->|"promql"| cMetrics
+    cTomTom -->|"https tls 1.3"| cTomTomCollector
+    cTomTomCollector -->|"raspuns json"| cProvenance
+    cProvenance -->|"snapshot validat"| cTomTomDb
+    cApi -->|"citeste cache"| cTomTomDb
     cNetwork -.->|"canal de avarie"| cApi
 ~~~
 
@@ -173,3 +199,6 @@ flowchart LR
 | firewall intern si firewall iot | infrastructura | segmentare | previne accesul lateral |
 | simulator iot | infrastructura | generator date | emuleaza nodurile si urgenta |
 | prometheus | infrastructura | metrici | colecteaza date fara informatii personale |
+| colector TomTom server-side | infrastructura | integrare externa | interogheaza periodic API-ul fara expunerea cheii |
+| validare provenienta si schema | infrastructura | control integritate | verifica provider, zona, timestamp si valori numerice |
+| sqlite snapshot-uri | infrastructura | stocare locala | pastreaza datele colectate pentru refresh si agregari |

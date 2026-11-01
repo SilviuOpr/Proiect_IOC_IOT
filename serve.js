@@ -2,6 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
+const { createHash } = require("node:crypto");
 
 const root = path.resolve(__dirname);
 const port = Number(process.env.PORT || 4173);
@@ -24,6 +25,10 @@ database.exec(`
   CREATE INDEX IF NOT EXISTS idx_traffic_observations_zone_time
     ON traffic_observations(zone, observed_at);
 `);
+const columns = database.prepare("PRAGMA table_info(traffic_observations)").all().map((column) => column.name);
+if (!columns.includes("raw_sha256")) {
+  database.exec("ALTER TABLE traffic_observations ADD COLUMN raw_sha256 TEXT");
+}
 const tomtomPoints = {
   astra: "45.6389657,25.6289757",
   giratoriu: "45.6342453,25.6338813",
@@ -62,11 +67,20 @@ async function fetchTomTomFlow(zone) {
     throw new Error(`TomTom a respins cererea (${tomtomResponse.status})`);
   }
   const flow = payload.flowSegmentData || payload;
+  const numericFields = ["currentSpeed", "freeFlowSpeed", "currentTravelTime", "confidence"];
+  if (!payload.flowSegmentData || numericFields.some((field) => !Number.isFinite(Number(flow[field])))) {
+    throw new Error("raspuns TomTom invalid: lipsesc campuri numerice");
+  }
+  if (Number(flow.currentSpeed) < 0 || Number(flow.freeFlowSpeed) < 0 || Number(flow.currentTravelTime) < 0) {
+    throw new Error("raspuns TomTom invalid: valori negative");
+  }
   const observedAt = new Date().toISOString();
+  const rawJson = JSON.stringify(payload);
+  const rawSha256 = createHash("sha256").update(rawJson).digest("hex");
   database.prepare(`
     INSERT INTO traffic_observations
-      (zone, observed_at, current_speed, free_flow_speed, travel_time_seconds, confidence, raw_json)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+      (zone, observed_at, current_speed, free_flow_speed, travel_time_seconds, confidence, raw_json, raw_sha256)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     zone,
     observedAt,
@@ -74,7 +88,8 @@ async function fetchTomTomFlow(zone) {
     Number(flow.freeFlowSpeed) || null,
     Number(flow.currentTravelTime) || null,
     Number(flow.confidence) || null,
-    JSON.stringify(payload),
+    rawJson,
+    rawSha256,
   );
   return { provider: "tomtom", zone, point, receivedAt: observedAt, data: payload, source: "api" };
 }
@@ -83,7 +98,7 @@ function getLatestObservation(zone) {
   return database.prepare(`
     SELECT zone, observed_at AS receivedAt, current_speed AS currentSpeed,
       free_flow_speed AS freeFlowSpeed, travel_time_seconds AS currentTravelTime,
-      confidence
+      confidence, raw_sha256 AS rawSha256
     FROM traffic_observations
     WHERE zone = ?
     ORDER BY observed_at DESC
@@ -141,6 +156,11 @@ const server = http.createServer((request, response) => {
       point,
       receivedAt: latest.receivedAt,
       source: "sqlite-cache",
+      provenance: {
+        provider: "tomtom",
+        collectionMethod: "server-side HTTPS",
+        rawSha256: latest.rawSha256,
+      },
       data: { flowSegmentData: latest },
     });
     return;
