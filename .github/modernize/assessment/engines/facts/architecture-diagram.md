@@ -48,6 +48,7 @@ flowchart TD
     end
 
     Browser -->|"https tls 1.3"| FirewallEdge
+    Browser -->|"mfa fido2 sau totp"| C2
     FirewallEdge -->|"80 si 443 filtrate"| Nginx
     Nginx -->|"trafic intern"| FirewallApp
     Docker -->|"izoleaza containerele"| Nginx
@@ -56,12 +57,15 @@ flowchart TD
     C2 -->|"harta si rerutare pe strazi"| Map
     Api -->|"mqtt tls 1.3 si hmac"| FirewallIot
     FirewallIot -->|"acl pe topic"| Mqtt
+    Mqtt -->|"telemetrie validata"| Api
+    Api -->|"comenzi autorizate"| Mqtt
     Vpn -->|"tunel autentificat"| FirewallIot
     Mqtt -->|"verifica integritatea"| Hmac
     Simulator -->|"telemetrie mqtt mtls 1.3"| Mqtt
     RoadSensors -->|"cablu local"| LocalController
     LightSensors -->|"cablu local"| LocalController
     LocalController -->|"mqtt mtls 1.3 si hmac"| Vpn
+    Vpn -->|"comenzi autorizate"| LocalController
     Api -->|"metrici"| Prometheus
     Grafana -->|"promql intern"| Prometheus
     TomTom -->|"https tls 1.3"| Collector
