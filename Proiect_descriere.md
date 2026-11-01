@@ -45,6 +45,12 @@ toate echipamentele si semafoarele sunt simulate. prototipul nu trimite
 comenzi catre infrastructura reala si nu prelucreaza imagini, fete sau numere
 de inmatriculare.
 
+datele externe TomTom Traffic API sunt colectate exclusiv server-side prin
+HTTPS, cu cheia tinuta in variabila de mediu. raspunsurile sunt validate,
+marcate cu timestamp si hash SHA-256 si salvate in SQLite; browserul citeste
+doar cache-ul local. autentificarea utilizatorilor foloseste TLS 1.3, JWT cu
+expirare, MFA pentru rolurile privilegiate, FIDO2 sau TOTP, RBAC si audit.
+
 ## 2. obiective mvp1 si prioritati de implementare
 
 - demonstrarea unui coridor cu patru puncte de control si telemetrie reproductibila;

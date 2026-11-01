@@ -33,6 +33,13 @@ interfata este servita prin `serve.js`, folosind `npm start`, la
 `http://127.0.0.1:4173/`. acest mod pastreaza referer-ul web necesar pentru
 tile-urile OpenStreetMap si evita deschiderea directa prin `file://`.
 
+integrarea TomTom Traffic API este server-side: cheia ramane in variabila de
+mediu, colectorul interogheaza API-ul prin HTTPS, valideaza raspunsul si il
+salveaza in SQLite cu timestamp si hash SHA-256. consola si observabilitatea
+citesc doar snapshot-urile locale. utilizatorii simpli, primarul si seful
+politiei intra prin browser cu TLS 1.3, JWT cu expirare, autentificare
+multifactor pentru rolurile privilegiate, FIDO2 sau TOTP, RBAC si audit.
+
 tehnologiile implementate in prototip sunt html5, css3, javascript, node.js,
 npm, leaflet 1.9.4, openstreetmap, osrm si git/github. docker, nginx,
 fastapi, mosquitto, vpn teren, mtls operational, hmac operational, jwt, rbac,

@@ -2,7 +2,7 @@
 
 prototip academic pentru monitorizarea si controlul unui coridor urban cu senzori, trafic simulat, securitate si scenarii de failover.
 
-arhitectura tinta completa este disponibila in [arhitectura_smartflow_finala.drawio](./arhitectura_smartflow_finala.drawio). diagrama include docker compose, vpn pentru teren, firewall-uri, mosquitto, hmac, api, observabilitate si legenda tehnologiilor.
+arhitectura tinta completa este disponibila in [arhitectura_smartflow_finala.drawio](./arhitectura_smartflow_finala.drawio), iar versiunea simplificata in [arhitectura_smartflow.drawio](./arhitectura_smartflow.drawio). diagramele includ docker compose, vpn pentru teren, firewall-uri, mosquitto, hmac, api, observabilitate, TomTom si autentificarea utilizatorilor.
 
 ## roluri utilizatori
 

@@ -107,7 +107,8 @@ verifica identitatea si acl-ul pe topic, apoi le distribuie serviciilor
 autorizate; parsarea si validarea valorilor se fac in api si in serviciul de
 validare. hmac inseamna hash-based message authentication code si permite
 verificarea integritatii si a originii unui mesaj cu un secret comun.
-nu exista baze de date operationale in versiunea curenta.
+versiunea curenta foloseste SQLite pentru snapshot-uri TomTom si audit local;
+arhitectura tinta poate migra stocarea operationala si auditul la PostgreSQL.
 
 ### key architectural decisions
 
