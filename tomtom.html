@@ -34,7 +34,7 @@
       document.getElementById('selected-zone').textContent=labels[payload.zone];
       document.getElementById('source').textContent='sursa: TomTom Traffic Flow, primit la '+payload.receivedAt;
     }
-    async function load(){setStatus('se incarca datele TomTom...');try{const response=await fetch('/api/tomtom/flow?zone='+encodeURIComponent(zone.value));const payload=await response.json();if(!response.ok)throw new Error(payload.error||'cerere respinsa');parseData(payload);setStatus('date live TomTom incarcate','good')}catch(error){setStatus(error.message,'bad');document.getElementById('source').textContent='sursa: indisponibila'}} 
+    async function load(){setStatus('se incarca datele TomTom...');try{const response=await fetch('/api/tomtom/flow?zone='+encodeURIComponent(zone.value));const payload=await response.json();if(!response.ok)throw new Error(payload.error||'cerere respinsa');parseData(payload);setStatus('date live TomTom incarcate','good')}catch(error){setStatus(error instanceof TypeError?'serverul SmartFlow nu este pornit pe acest port; ruleaza npm start':error.message,'bad');document.getElementById('source').textContent='sursa: indisponibila'}}
     document.getElementById('load').addEventListener('click',load);
     fetch('/api/tomtom/status').then(response=>response.json()).then(data=>setStatus(data.configured?'cheia TomTom este configurata':'TOMTOM_API_KEY nu este configurata pe server',data.configured?'good':'warn')).catch(()=>setStatus('serverul nu a raspuns','bad'));
   </script>

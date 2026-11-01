@@ -52,6 +52,19 @@ cd C:\Users\Silviu\Desktop\DezvJocuriUnity\Git\Proiect_IOC_IOT
 npm start
 ```
 
+daca portul `4173` este deja ocupat de un server vechi, porneste aplicatia pe
+un port liber si deschide exact acel port in browser:
+
+```powershell
+$env:PORT="4178"
+$env:TOMTOM_TRAFFIC_API_KEY="cheia-ta-locala"
+npm start
+```
+
+apoi foloseste `http://127.0.0.1:4178/`. pagina si endpointurile TomTom trebuie
+sa provina din acelasi server; altfel browserul poate afisa `failed to fetch`
+sau `404`.
+
 serverul porneste implicit la:
 
 ```text

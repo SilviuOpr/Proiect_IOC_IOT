@@ -151,7 +151,9 @@
         document.getElementById('tomtom-time').textContent=Number.isFinite(Number(flow.currentTravelTime))?Math.round(flow.currentTravelTime)+' s':'-';
         document.getElementById('tomtom-level').textContent=ratio>.5?'ridicat':ratio>.25?'mediu':'scazut';
         status.textContent='TomTom live actualizat la '+new Date(payload.receivedAt).toLocaleTimeString('ro-RO')+'. masinile raman simulare manuala.';
-      }catch(error){status.textContent=error.message+' foloseste selectorul de masini pentru testul cu 351+ masini.'}
+      }catch(error){
+        status.textContent=(error instanceof TypeError?'serverul SmartFlow nu este pornit pe acest port; ruleaza npm start':error.message)+' foloseste selectorul de masini pentru testul cu 351+ masini.';
+      }
     }
     loadRoadRoutes().catch(error=>{
       document.getElementById('route-status').textContent='rutare indisponibila';
