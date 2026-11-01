@@ -105,6 +105,9 @@ node.js este pornit efectiv.
   sau scenarii aprobate, fara sa schimbe politicile;
 - `viewer` are acces numai la harta, metrici si rapoarte si nu poate trimite
   comenzi;
+- observabilitatea pentru `viewer` include starea intersectiilor, nivelul de
+  trafic, sanatatea senzorilor si recomandari de coordonare, fara drept de
+  executie;
 - principiul privilegiului minim se aplica atat in api, cat si in grafana,
   mqtt si docker;
 - parolele sunt pastrate numai sub forma hash cu un algoritm modern si cost
