@@ -77,6 +77,11 @@ pagina principala este disponibila la `/` sau `/index.html` si include:
 - jurnal operational;
 - scenarii de demonstratie pentru milestone-ul m4.
 
+pagina de observabilitate este disponibila la `/observabilitate.html` si contine
+carduri si grafice cu date fictive, pregatite pentru viitoarea integrare cu
+prometheus si grafana. valorile sunt marcate explicit ca demonstrative si nu
+reprezinta telemetrie reala.
+
 selectorul de masini modifica indicatorii si densitatea vizuala a traficului. pentru performanta, harta afiseaza cel mult 80 de markere, chiar daca valoarea simulata poate ajunge la 500.
 
 la peste 350 de masini, coridorul principal de pe calea bucuresti intra in congestie. harta afiseaza trasee alternative complete pe bulevardul saturn, strada carpatilor si spre cartierul noua-darste prin strada carpatilor, strada poienelor si strada prunului, fiecare calculat de la intrarea coridorului pana la destinatia sa. o parte dintre vehicule este redirectionata vizual pe aceste trasee. liniile sunt geometria reala returnata de motorul OSRM, iar vehiculele nu mai primesc offset artificial fata de strada. linia rosie reprezinta vehiculele ramase pe calea bucuresti aglomerata.

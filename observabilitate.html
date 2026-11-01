@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>smartflow urban grid - observabilitate</title>
+  <style>
+    :root{font-family:Segoe UI,Arial,sans-serif;color:#172033;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}.top{background:#102a43;color:#fff;padding:24px 6vw}.top h1{margin:0 0 8px;font-size:28px}.top p{margin:0;color:#d9e7f5}
+    main{max-width:1180px;margin:24px auto;padding:0 20px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}.card{background:#fff;border:1px solid #d5dfeb;border-radius:12px;padding:18px;box-shadow:0 3px 12px #17203312}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:1/-1}
+    h2{font-size:18px;margin:0 0 14px}.muted{color:#60748a;font-size:13px}.tag{border-radius:999px;padding:4px 9px;font-size:12px;background:#fef3c7;color:#92400e}.demo{padding:10px 12px;border-left:4px solid #b45309;background:#fffbeb;color:#92400e;margin-bottom:16px}
+    .metric{display:inline-block;width:22%;min-width:145px;margin:5px 8px 5px 0;padding:12px;border-left:4px solid #2563eb;background:#f4f8ff}.metric strong{display:block;font-size:23px}.metric small{color:#60748a}
+    table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e8eef5}th{color:#52657a;font-size:12px;text-transform:uppercase}.good{color:#166534}.warn{color:#92400e}.bad{color:#991b1b}
+    .bars{height:180px;display:flex;align-items:end;gap:8px;padding:12px 4px;border-bottom:1px solid #b8c6d6;background:linear-gradient(#fff,#f8fafc)}.bar{width:9%;background:#2563eb;border-radius:4px 4px 0 0;position:relative}.bar span{position:absolute;bottom:-24px;left:0;font-size:11px;color:#60748a}.bar.warn{background:#d97706}
+    .spark{height:100px;width:100%;background:linear-gradient(160deg,transparent 48%,#dbeafe 49%,#dbeafe 51%,transparent 52%),linear-gradient(20deg,transparent 48%,#dbeafe 49%,#dbeafe 51%,transparent 52%);border-bottom:2px solid #2563eb;clip-path:polygon(0 75%,10% 62%,20% 70%,30% 42%,40% 50%,50% 30%,60% 48%,70% 22%,80% 34%,90% 15%,100% 25%,100% 100%,0 100%);background-color:#eff6ff}
+    .status{display:flex;align-items:center;gap:8px;margin:10px 0}.dot{width:11px;height:11px;border-radius:50%;background:#16a34a}.dot.warn{background:#d97706}.dot.bad{background:#dc2626}.links a{color:#d9e7f5;margin-right:14px}
+    @media(max-width:800px){.wide,.side{grid-column:1/-1}.metric{width:46%}}
+  </style>
+</head>
+<body>
+  <header class="top"><h1>smartflow urban grid</h1><p>pagina de observabilitate si sanatate a platformei</p><p class="links"><a href="index.html">consola operator</a><a href="test.html">centrul de testare</a><a href="arhitectura_smartflow_finala.svg">arhitectura svg</a></p></header>
+  <main>
+    <div class="demo"><strong>mod demonstratie:</strong> toate valorile de mai jos sunt fictive si simulate pentru prezentarea interfetei. nu reprezinta metrici colectate din infrastructura reala.</div>
+    <div class="grid">
+      <section class="card full"><h2>rezumat sistem</h2><div class="metric"><strong>99.94%</strong><small>disponibilitate simulata</small></div><div class="metric"><strong>184 ms</strong><small>latenta api p95</small></div><div class="metric"><strong>1,248</strong><small>mesaje mqtt/minut</small></div><div class="metric"><strong>0</strong><small>alerte critice</small></div></section>
+      <section class="card wide"><h2>trafic mesaje mqtt</h2><p class="muted">mesaje acceptate pe ultimele 12 intervale fictive</p><div class="bars"><i class="bar" style="height:35%"><span>10:00</span></i><i class="bar" style="height:48%"><span>10:05</span></i><i class="bar" style="height:43%"><span>10:10</span></i><i class="bar" style="height:62%"><span>10:15</span></i><i class="bar" style="height:70%"><span>10:20</span></i><i class="bar warn" style="height:82%"><span>10:25</span></i><i class="bar" style="height:74%"><span>10:30</span></i><i class="bar" style="height:66%"><span>10:35</span></i></div></section>
+      <section class="card side"><h2>sanatate servicii</h2><div class="status"><span class="dot"></span>node.js static server <span class="tag">activ</span></div><div class="status"><span class="dot warn"></span>fastapi <span class="tag">planificat</span></div><div class="status"><span class="dot warn"></span>mosquitto <span class="tag">simulat</span></div><div class="status"><span class="dot warn"></span>prometheus <span class="tag">planificat</span></div><div class="status"><span class="dot warn"></span>grafana <span class="tag">planificat</span></div></section>
+      <section class="card wide"><h2>latenta api si procesare</h2><p class="muted">grafic fictiv pregatit pentru integrarea cu prometheus</p><div class="spark"></div><p class="muted">p50: 92 ms &nbsp; p95: 184 ms &nbsp; p99: 310 ms</p></section>
+      <section class="card side"><h2>stare segmente</h2><table><tr><th>segment</th><th>stare</th></tr><tr><td>edge</td><td class="good">protejat</td></tr><tr><td>aplicatie</td><td class="good">normal</td></tr><tr><td>internet of things</td><td class="warn">simulat</td></tr><tr><td>teren</td><td class="warn">simulat</td></tr></table></section>
+      <section class="card wide"><h2>alerte si evenimente</h2><table><tr><th>ora</th><th>eveniment</th><th>severitate</th><th>actiune</th></tr><tr><td>10:31:04</td><td>crestere trafic pe topicul sensor.telemetry</td><td class="warn">mediu</td><td>monitorizare</td></tr><tr><td>10:27:18</td><td>mesaj cu hmac invalid respins</td><td class="bad">ridicat</td><td>dispozitiv izolat</td></tr><tr><td>10:20:42</td><td>healthcheck api raspuns normal</td><td class="good">informativ</td><td>nicio actiune</td></tr></table></section>
+      <section class="card side"><h2>nota de implementare</h2><p class="muted">aceasta pagina este un mockup frontend. in m1 real, datele vor veni din prometheus, iar panourile vor putea fi reconstruite in grafana.</p><span class="tag">date fictive</span></section>
+    </div>
+  </main>
+</body>
+</html>
