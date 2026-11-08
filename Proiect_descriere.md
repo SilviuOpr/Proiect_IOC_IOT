@@ -210,7 +210,7 @@ certificare juridica sau operationala.
 | :--- | :--- | :---: | :--- |
 | m0 | finalizat | 100% | doar validare formala daca este necesara |
 | m1 | aproape finalizat | 90% | test CA necunoscut si inchidere formala |
-| m2 | inceput, auth API si frontend partial | 45% | persistenta utilizatorilor/auditului si integrarea completa C2 |
+| m2 | implementat local, validare finala in curs | 80% | management utilizatori, hardening JWT si teste end-to-end extinse |
 | m3 | partial demonstrativ | 30% | VMS, glosa, radar pietoni si prag de 200 m |
 | m4a | demonstratie frontend | 25% | backend EVP, interlock si override cu confirmare |
 | m4b | demonstratie frontend | 20% | validare telemetrie, redundanta si izolare reala |
@@ -372,3 +372,23 @@ Testarea locala a confirmat acces neautentificat respins, login valid,
 identitate validata, acces C2 permis pentru `operator` si parola incorecta
 respinsa. Persistenta utilizatorilor si auditului, plus integrarea completa a
 consolei C2, raman pentru urmatorul pachet M2.
+
+### 08.11.2026 - m2b: persistenta si integrarea consolei C2
+
+M2 a fost extins fara dependinte noi si fara schimbarea pornirii existente:
+
+- utilizatorii configurati prin `AUTH_USERS_JSON` sunt validati si sincronizati
+  in tabela SQLite `auth_users`; parolele raman doar ca digest SHA-256;
+- evenimentele de login si autorizare sunt scrise in tabela `auth_audit`, nu
+  doar in memoria procesului;
+- endpointul `/api/c2/status` raporteaza servicii si numarul persistent de
+  evenimente de audit, fiind accesibil numai dupa verificarea JWT si RBAC;
+- consola C2 din `index.html` are acum login real, pastreaza tokenul numai in
+  `sessionStorage` si incarca statusul protejat dupa autentificare;
+- credentialele nu sunt incluse in repository, iar lipsa configurarii produce
+  raspuns explicit `503`.
+
+Testarea locala a confirmat login valid, `/api/auth/me`, acces C2 autorizat,
+audit persistent si pastrarea stack-ului Compose functional. M2 este estimat
+la 80%; mai raman administrarea utilizatorilor, hardening JWT si teste
+end-to-end extinse.

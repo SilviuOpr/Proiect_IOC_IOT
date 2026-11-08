@@ -56,7 +56,7 @@
       <p class="muted">un dispozitiv suspect nu poate genera comenzi automate.</p>
     </section>
     <section class="card wide"><h2>indicatori operationali</h2><div class="metric"><strong id="vehicle-metric">200</strong>masini simulate</div><div class="metric"><strong>4</strong>noduri teren</div><div class="metric"><strong>5</strong>segmente</div><div class="metric"><strong>1</strong>mesaj respins</div></section>
-    <section class="card side"><h2>sesiune curenta</h2><p class="muted">acces controlat prin jwt si rbac</p><div class="status"><span class="dot"></span>operator <span class="tag">operator</span></div><button class="btn" onclick="showAudit()">afiseaza audit</button><div id="audit" class="alert" hidden>mesaj respins: certificat necunoscut, topic sensor-03, actiune: izolarea dispozitivului.</div></section>
+    <section class="card side"><h2>sesiune curenta</h2><p class="muted">acces controlat prin JWT si RBAC</p><div class="status"><span id="auth-dot" class="dot warn"></span><span id="auth-status">neautentificat</span></div><div style="display:grid;gap:7px"><input id="auth-user" autocomplete="username" placeholder="utilizator"><input id="auth-password" type="password" autocomplete="current-password" placeholder="parola"><button class="btn" onclick="loginC2()">autentificare</button></div><p id="c2-status" class="muted">status C2 protejat: necesita token.</p><button class="btn" onclick="showAudit()">afiseaza audit demonstrativ</button><div id="audit" class="alert" hidden>mesaj respins: certificat necunoscut, topic sensor-03, actiune: izolarea dispozitivului.</div></section>
     <section class="card full"><h2>simulare operationala m4</h2><p class="muted">scenariile sunt controlate local si nu trimit comenzi catre infrastructura reala.</p><div class="control-grid">
       <div class="control"><h3>culoar verde evp</h3><button class="btn safe" onclick="runM4('evp')">solicita evp</button></div>
       <div class="control"><h3>interlock siguranta</h3><button class="btn danger" onclick="runM4('interlock')">trimite conflict</button></div>
@@ -71,6 +71,34 @@
   </div></main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
+    async function loginC2(){
+      const username=document.getElementById('auth-user').value;
+      const password=document.getElementById('auth-password').value;
+      const status=document.getElementById('c2-status');
+      try{
+        const login=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+        const result=await login.json();
+        if(!login.ok)throw new Error(result.error||'autentificare esuata');
+        sessionStorage.setItem('smartflow_access_token',result.accessToken);
+        document.getElementById('auth-password').value='';
+        await loadC2Status();
+      }catch(error){
+        document.getElementById('auth-dot').className='dot warn';
+        document.getElementById('auth-status').textContent='autentificare esuata';
+        status.textContent=error.message;
+      }
+    }
+    async function loadC2Status(){
+      const token=sessionStorage.getItem('smartflow_access_token');
+      if(!token)return;
+      const response=await fetch('/api/c2/status',{headers:{Authorization:'Bearer '+token}});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||'status C2 indisponibil');
+      document.getElementById('auth-dot').className='dot';
+      document.getElementById('auth-status').textContent=result.role+' autentificat';
+      document.getElementById('c2-status').textContent='C2 conectat; evenimente audit persistente: '+result.auditEvents;
+    }
+    loadC2Status().catch(()=>sessionStorage.removeItem('smartflow_access_token'));
     const intersections=[
       {name:'punct control 1 - calea bucuresti, zona astra',lat:45.6389657,lon:25.6289757},
       {name:'sens giratoriu - calea bucuresti / bulevardul saturn / strada poienelor',lat:45.6342453,lon:25.6338813},

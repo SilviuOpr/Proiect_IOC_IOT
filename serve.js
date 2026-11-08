@@ -9,7 +9,7 @@ const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "127.0.0.1";
 const tomtomKey = process.env.TOMTOM_TRAFFIC_API_KEY || process.env.TOMTOM_API_KEY || "";
 const jwtSecret = process.env.AUTH_JWT_SECRET || randomBytes(32).toString("base64url");
-const authUsers = loadAuthUsers();
+let authUsers;
 const collectorIntervalMs = Math.max(Number(process.env.TOMTOM_COLLECTOR_INTERVAL_MS || 300000), 30000);
 const dataDirectory = path.join(root, "data");
 const startedAt = process.hrtime.bigint();
@@ -31,11 +31,24 @@ database.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_traffic_observations_zone_time
     ON traffic_observations(zone, observed_at);
+  CREATE TABLE IF NOT EXISTS auth_users (
+    username TEXT PRIMARY KEY,
+    password_sha256 TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'operator', 'viewer'))
+  );
+  CREATE TABLE IF NOT EXISTS auth_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event TEXT NOT NULL,
+    username TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
 `);
 const columns = database.prepare("PRAGMA table_info(traffic_observations)").all().map((column) => column.name);
 if (!columns.includes("raw_sha256")) {
   database.exec("ALTER TABLE traffic_observations ADD COLUMN raw_sha256 TEXT");
 }
+authUsers = loadAuthUsers();
 const tomtomPoints = {
   astra: "45.6389657,25.6289757",
   giratoriu: "45.6342453,25.6338813",
@@ -64,13 +77,21 @@ function prometheusLabel(value) {
 }
 
 function loadAuthUsers() {
-  if (!process.env.AUTH_USERS_JSON) return new Map();
-  try {
-    const users = JSON.parse(process.env.AUTH_USERS_JSON);
-    return new Map(Object.entries(users).map(([username, user]) => [username, user]));
-  } catch {
-    throw new Error("AUTH_USERS_JSON must be valid JSON");
+  const configuredUsers = process.env.AUTH_USERS_JSON ? JSON.parse(process.env.AUTH_USERS_JSON) : {};
+  for (const [username, user] of Object.entries(configuredUsers)) {
+    if (!/^[a-zA-Z0-9._-]{1,64}$/.test(username)
+      || !user || typeof user.passwordSha256 !== "string"
+      || !/^[a-f0-9]{64}$/i.test(user.passwordSha256)
+      || !["admin", "operator", "viewer"].includes(user.role)) {
+      throw new Error("AUTH_USERS_JSON contains an invalid user");
+    }
+    database.prepare(`
+      INSERT INTO auth_users (username, password_sha256, role) VALUES (?, ?, ?)
+      ON CONFLICT(username) DO UPDATE SET password_sha256 = excluded.password_sha256, role = excluded.role
+    `).run(username, user.passwordSha256.toLowerCase(), user.role);
   }
+  const rows = database.prepare("SELECT username, password_sha256 AS passwordSha256, role FROM auth_users").all();
+  return new Map(rows.map((user) => [user.username, user]));
 }
 
 function base64Url(value) {
@@ -109,7 +130,12 @@ function verifyAccessToken(request) {
 }
 
 function recordAuthEvent(event, username, detail) {
-  authAudit.push({ event, username: username || "anonymous", detail, timestamp: new Date().toISOString() });
+  const safeUsername = username || "anonymous";
+  const timestamp = new Date().toISOString();
+  authAudit.push({ event, username: safeUsername, detail, timestamp });
+  database.prepare(`
+    INSERT INTO auth_audit (event, username, detail, created_at) VALUES (?, ?, ?, ?)
+  `).run(event, safeUsername, detail, timestamp);
   if (authAudit.length > 100) authAudit.shift();
 }
 
@@ -311,7 +337,7 @@ const server = http.createServer(async (request, response) => {
     sendJson(response, 200, {
       role: identity.role,
       services: { app: "healthy", mosquitto: "healthy", prometheus: "healthy" },
-      auditEvents: authAudit.length,
+      auditEvents: database.prepare("SELECT COUNT(*) AS count FROM auth_audit").get().count,
     });
     return;
   }

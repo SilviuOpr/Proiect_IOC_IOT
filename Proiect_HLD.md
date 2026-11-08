@@ -225,7 +225,7 @@ limitat si verificat inainte de demonstratia finala.
 | :--- | :--- | :---: | :--- |
 | m0 | finalizat | 100% | ramane doar validarea formala |
 | m1 | aproape finalizat | 90% | lipseste testul CA necunoscuta si inchiderea formala |
-| m2 | inceput, auth API si frontend partial | 45% | lipsesc persistenta utilizatorilor/auditului si integrarea completa C2 |
+| m2 | implementat local, validare finala in curs | 80% | lipsesc managementul utilizatorilor, hardening JWT si teste end-to-end extinse |
 | m3 | partial demonstrativ | 30% | lipsesc VMS, glosa, radar si pragul de 200 m end-to-end |
 | m4a | demonstratie frontend | 25% | lipsesc comenzile backend si confirmarea persistenta |
 | m4b | demonstratie frontend | 20% | lipsesc validarea si izolarea reala a dispozitivului |
@@ -386,6 +386,17 @@ login raspunde explicit cu `503`, fara utilizator implicit.
 Jurnalul de audit al procesului retine numai evenimentul, utilizatorul si
 motivul tehnic, fara parole sau tokenuri. Validarea locala a demonstrat
 respingerea accesului fara token, login valid, verificarea identitatii,
-autorizarea rolului `operator` si respingerea unei parole gresite. Pentru
-acceptarea completa M2 mai sunt necesare stocarea persistenta, integrarea
-consolei C2 si audit persistent.
+autorizarea rolului `operator` si respingerea unei parole gresite.
+
+### 08.11.2026 - m2b: persistenta si integrarea consolei C2
+
+Credentialele si auditul sunt acum persistente in SQLite, prin tabelele
+`auth_users` si `auth_audit`. `AUTH_USERS_JSON` ramane mecanismul de
+provisionare local, iar sincronizarea valideaza username-ul, digestul SHA-256
+si rolul inainte de inserare. Tokenurile JWT nu sunt persistate si sunt tinute
+doar in `sessionStorage` in consola browserului.
+
+Consola C2 foloseste login-ul real si interogheaza `/api/c2/status` cu token
+Bearer. Endpointul verifica semnatura, expirarea si rolul, apoi returneaza
+starea serviciilor si numarul de evenimente de audit persistente. Nu sunt
+expuse parole, tokenuri sau payload-uri in raspunsurile de status.

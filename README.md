@@ -22,7 +22,7 @@ autentificare cu json web token (jwt) si control de acces bazat pe roluri
 |---|---|---|---|
 | m0 | finalizat | arhitectura, riscuri, senzori, segmentare si documentatie | validare formala finala a livrabilului |
 | m1 | aproape finalizat | Docker Compose, nginx, Mosquitto cu mTLS, simulator IoT, Prometheus, metrici si healthcheck-uri | test CA necunoscuta si inchidere formala |
-| m2 | inceput, auth API si frontend partial | consola C2, login, token HS256, RBAC minim, status si audit in memorie | persistenta utilizatorilor/auditului si integrarea completa C2 |
+| m2 | implementat local, validare finala in curs | consola C2, login, token HS256, RBAC, status si audit persistent | management utilizatori, hardening JWT si teste end-to-end extinse |
 | m3 | partial demonstrativ | rerutare OSRM pe traseele configurate | VMS real, glosa, radar pietoni si prag de 200 m end-to-end |
 | m4a | demonstratie frontend | EVP, interlock si override simulate | comenzi backend reale, confirmare si jurnal persistent |
 | m4b | demonstratie frontend | accident si izolare senzor suspect simulate | validare telemetrie reala, redundanta si izolarea dispozitivului |
@@ -184,7 +184,10 @@ Fluxul API este:
 - `GET /api/c2/status` pentru rolul `admin`, `operator` sau `viewer`.
 
 Tokenul expira dupa 15 minute. Daca utilizatorii nu sunt configurati,
-autentificarea răspunde explicit cu `503`; nu există utilizator implicit.
+autentificarea raspunde explicit cu `503`; nu exista utilizator implicit.
+Utilizatorii si evenimentele de autentificare sunt persistate in SQLite-ul
+volumului `smartflow-data`, iar consola C2 pastreaza tokenul doar in
+`sessionStorage`.
 
 pentru oprirea completa:
 
