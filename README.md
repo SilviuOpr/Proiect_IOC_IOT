@@ -134,6 +134,44 @@ testele negative M1b pot fi rulate cu stack-ul pornit:
 scriptul verifica respingerea conexiunilor anonime, ACL-ul pentru topicuri si
 detectia unui HMAC invalid dupa modificarea payload-ului.
 
+### Prometheus si dashboard-ul live
+
+Prometheus ruleaza pe reteaua interna `observability` si colecteaza
+`app:4173/metrics` la fiecare 15 secunde. Dashboard-ul este accesibil local
+prin proxy-ul nginx:
+
+```text
+http://127.0.0.1:8080/prometheus/
+```
+
+In Prometheus poti cauta metrica:
+
+```text
+smartflow_http_requests_total
+```
+
+Portul Prometheus nu este publicat direct pe host si nu este expus pe internet.
+
+### Prometheus si dashboard-ul live
+
+M1c adauga Prometheus pe reteaua interna `observability`. aplicatia publica
+metrici Prometheus pe `/metrics`, iar Prometheus le colecteaza la fiecare 15
+secunde. interfata Prometheus este expusa numai local:
+
+```text
+http://127.0.0.1:9090/
+```
+
+pentru un exemplu de interogare, deschide Prometheus si cauta:
+
+```text
+smartflow_http_requests_total
+```
+
+pagina [observabilitate.html](./observabilitate.html) ramane disponibila
+pentru vederea operationala demonstrativa, iar Prometheus ofera acum sursa
+reala pentru uptime si cereri HTTP. portul 9090 nu este publicat pe internet.
+
 pentru oprirea completa:
 
 ```powershell

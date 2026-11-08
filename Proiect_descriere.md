@@ -304,5 +304,18 @@ Testul confirma ca:
   constanta a semnaturii.
 
 Starea M1: M1a si M1b sunt implementate local, inclusiv testele negative
-pentru conexiuni anonime, ACL si HMAC. Prometheus si simulatorul complet cu
-mai multe tipuri de senzori raman de finalizat in cadrul M1.
+pentru conexiuni anonime, ACL si HMAC. Simulatorul complet cu mai multe tipuri
+de senzori ramane de finalizat in cadrul M1.
+
+### 08.11.2026 - m1c: Prometheus si metrici reale
+
+Adaugat serviciul Prometheus in `docker-compose.yml`, pe reteaua interna
+`observability`, cu volum persistent, filesystem read-only, capabilitati
+eliminate si healthcheck. Prometheus este accesibil doar local pe
+`http://127.0.0.1:8080/prometheus/`, prin proxy-ul nginx local.
+
+Serverul Node expune acum `/metrics` in format Prometheus cu uptime si
+contorizare HTTP pe ruta si cod de raspuns. Configuratia de scrape este in
+`prometheus/prometheus.yml`, cu interval de 15 secunde. Pagina
+`observabilitate.html` ramane compatibila cu vederea demonstrativa existenta,
+iar Prometheus furnizeaza dashboard-ul tehnic real pentru metricile runtime.

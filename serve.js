@@ -10,6 +10,8 @@ const host = process.env.HOST || "127.0.0.1";
 const tomtomKey = process.env.TOMTOM_TRAFFIC_API_KEY || process.env.TOMTOM_API_KEY || "";
 const collectorIntervalMs = Math.max(Number(process.env.TOMTOM_COLLECTOR_INTERVAL_MS || 300000), 30000);
 const dataDirectory = path.join(root, "data");
+const startedAt = process.hrtime.bigint();
+const requestCounts = new Map();
 fs.mkdirSync(dataDirectory, { recursive: true });
 const database = new DatabaseSync(path.join(dataDirectory, "tomtom.sqlite"));
 database.exec(`
@@ -51,6 +53,27 @@ function sendJson(response, status, payload) {
     "X-Content-Type-Options": "nosniff",
   });
   response.end(JSON.stringify(payload));
+}
+
+function prometheusLabel(value) {
+  return String(value).replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n");
+}
+
+function renderMetrics() {
+  const lines = [
+    "# HELP smartflow_process_uptime_seconds Process uptime in seconds.",
+    "# TYPE smartflow_process_uptime_seconds gauge",
+    `smartflow_process_uptime_seconds ${Number(process.hrtime.bigint() - startedAt) / 1e9}`,
+    "# HELP smartflow_http_requests_total Total HTTP requests handled by route and status.",
+    "# TYPE smartflow_http_requests_total counter",
+  ];
+  for (const [key, count] of requestCounts) {
+    const [route, status] = key.split("|");
+    lines.push(
+      `smartflow_http_requests_total{route="${prometheusLabel(route)}",status="${status}"} ${count}`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }
 
 function getFlowUrl(point) {
@@ -126,13 +149,18 @@ async function collectAllZones() {
 }
 
 const server = http.createServer((request, response) => {
+  let requestPath = "/";
+  response.on("finish", () => {
+    const key = `${requestPath}|${response.statusCode}`;
+    requestCounts.set(key, (requestCounts.get(key) || 0) + 1);
+  });
+
   if (request.method !== "GET" && request.method !== "HEAD") {
     response.writeHead(405, { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8" });
     response.end("method not allowed");
     return;
   }
 
-  let requestPath;
   try {
     requestPath = decodeURIComponent((request.url || "/").split("?")[0]);
   } catch {
@@ -143,6 +171,16 @@ const server = http.createServer((request, response) => {
 
   if (requestPath === "/healthz") {
     sendJson(response, 200, { status: "ok" });
+    return;
+  }
+
+  if (requestPath === "/metrics") {
+    response.writeHead(200, {
+      "Cache-Control": "no-store",
+      "Content-Type": "text/plain; version=0.0.4; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(renderMetrics());
     return;
   }
 

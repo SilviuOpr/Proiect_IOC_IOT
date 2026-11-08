@@ -322,5 +322,20 @@ si HMAC invalid respins dupa modificarea payload-ului. Validarea certificatului
 necunoscut ramane un test separat de adaugat, deoarece necesita generarea
 controlata a unei CA care nu este de incredere in test.
 
-Prometheus si simulatorul complet cu mai multe tipuri de senzori raman
-urmatoarele elemente M1.
+Simulatorul complet cu mai multe tipuri de senzori ramane urmatorul element
+M1 neimplementat.
+
+### 08.11.2026 - m1c: observabilitate Prometheus
+
+Prometheus este adaugat ca serviciu containerizat in reteaua Docker interna
+`observability`, cu scrape la 15 secunde pentru `app:4173/metrics`. Portul
+Prometheus nu este publicat direct pe host; interfata este rutata local prin
+nginx la `http://127.0.0.1:8080/prometheus/`, iar datele sunt pastrate in
+volumul `prometheus-data`.
+
+Endpointul Node `/metrics` publica uptime-ul procesului si contorul
+`smartflow_http_requests_total`, etichetat cu ruta si codul HTTP. Nu sunt
+incluse tokenuri, chei, payload-uri sau date personale. Healthcheck-ul
+Prometheus verifica endpointul local `/-/healthy`; dashboard-ul tehnic poate
+fi inspectat in interfata Prometheus, fara a schimba consola operationala
+existenta.
