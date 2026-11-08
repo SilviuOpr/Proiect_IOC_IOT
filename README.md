@@ -21,7 +21,7 @@ autentificare cu json web token (jwt) si control de acces bazat pe roluri
 | milestone | statut | ce este demonstrabil acum | ce lipseste pentru acceptarea completa |
 |---|---|---|---|
 | m0 | finalizat | arhitectura, riscuri, senzori, segmentare si documentatie | validare formala finala a livrabilului |
-| m1 | partial | server local, interfata, Docker Compose pentru app + edge si healthcheck-uri | mosquitto real cu mtls, prometheus, simulator iot |
+| m1 | in progres | Docker Compose, nginx, Mosquitto cu mTLS, simulator IoT, Prometheus si healthcheck-uri | validare finala CA necunoscut, metrici MQTT/telemetrie acceptata-respinsa si inchiderea milestone-ului |
 | m2 | partial | consola de comanda, management by exception, status si audit demonstrativ | fastapi real, login, jwt, rbac si audit persistent |
 | m3 | partial | rerutare OSRM pe calea bucuresti, bulevardul saturn si strada carpatilor | vms real, glosa, radar pietoni si prag demonstrat de 200 m |
 | m4a | demonstratie frontend | evp, interlock si override simulate | comenzi backend reale, confirmare si jurnal persistent |
@@ -152,25 +152,20 @@ smartflow_http_requests_total
 
 Portul Prometheus nu este publicat direct pe host si nu este expus pe internet.
 
-### Prometheus si dashboard-ul live
+### Metrici MQTT si dashboard live
 
-M1c adauga Prometheus pe reteaua interna `observability`. aplicatia publica
-metrici Prometheus pe `/metrics`, iar Prometheus le colecteaza la fiecare 15
-secunde. interfata Prometheus este expusa numai local:
-
-```text
-http://127.0.0.1:9090/
-```
-
-pentru un exemplu de interogare, deschide Prometheus si cauta:
+Prometheus colecteaza acum si metricile simulatorului IoT: telemetrii semnate
+publicate, erori de publicare, starea conexiunii mTLS si ultima publicare.
+Aplicatia expune si rezultatul colectarilor TomTom. Pentru dashboard-ul
+tehnic foloseste ruta locala:
 
 ```text
-smartflow_http_requests_total
+http://127.0.0.1:8080/prometheus/
 ```
 
-pagina [observabilitate.html](./observabilitate.html) ramane disponibila
-pentru vederea operationala demonstrativa, iar Prometheus ofera acum sursa
-reala pentru uptime si cereri HTTP. portul 9090 nu este publicat pe internet.
+Pagina [observabilitate.html](./observabilitate.html) afiseaza suplimentar un
+card cu metricile runtime citite live. Endpoints-urile interne nu sunt
+publicate direct pe host.
 
 pentru oprirea completa:
 
@@ -197,10 +192,10 @@ pagina principala este disponibila la `/` sau `/index.html` si include:
 - jurnal operational;
 - scenarii de demonstratie pentru milestone-ul m4.
 
-pagina de observabilitate este disponibila la `/observabilitate.html` si contine
-carduri si grafice cu date fictive, pregatite pentru viitoarea integrare cu
-prometheus si grafana. valorile sunt marcate explicit ca demonstrative si nu
-reprezinta telemetrie reala.
+pagina de observabilitate este disponibila la `/observabilitate.html` si
+combina carduri demonstrative cu metrici runtime reale citite din `/metrics`.
+Valorile fictive sunt marcate explicit, iar metricile reale nu contin payload-uri
+sau date personale.
 
 pagina include si starea simulata a celor patru puncte de control, nivelul de
 trafic, starea semafoarelor, sanatatea senzorilor si recomandari pentru

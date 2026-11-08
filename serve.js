@@ -12,6 +12,7 @@ const collectorIntervalMs = Math.max(Number(process.env.TOMTOM_COLLECTOR_INTERVA
 const dataDirectory = path.join(root, "data");
 const startedAt = process.hrtime.bigint();
 const requestCounts = new Map();
+const tomtomCollectionCounts = { success: 0, failure: 0 };
 fs.mkdirSync(dataDirectory, { recursive: true });
 const database = new DatabaseSync(path.join(dataDirectory, "tomtom.sqlite"));
 database.exec(`
@@ -73,6 +74,12 @@ function renderMetrics() {
       `smartflow_http_requests_total{route="${prometheusLabel(route)}",status="${status}"} ${count}`,
     );
   }
+  lines.push(
+    "# HELP smartflow_tomtom_collection_total TomTom collection attempts by result.",
+    "# TYPE smartflow_tomtom_collection_total counter",
+    `smartflow_tomtom_collection_total{result="success"} ${tomtomCollectionCounts.success}`,
+    `smartflow_tomtom_collection_total{result="failure"} ${tomtomCollectionCounts.failure}`,
+  );
   return `${lines.join("\n")}\n`;
 }
 
@@ -141,8 +148,10 @@ async function collectAllZones() {
   for (const zone of Object.keys(tomtomPoints)) {
     try {
       await fetchTomTomFlow(zone);
+      tomtomCollectionCounts.success += 1;
       console.log(`tomtom collector: ${zone} salvat`);
     } catch (error) {
+      tomtomCollectionCounts.failure += 1;
       console.error(`tomtom collector: ${zone} esuat: ${error.message}`);
     }
   }

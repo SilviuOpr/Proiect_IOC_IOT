@@ -338,4 +338,13 @@ Endpointul Node `/metrics` publica uptime-ul procesului si contorul
 incluse tokenuri, chei, payload-uri sau date personale. Healthcheck-ul
 Prometheus verifica endpointul local `/-/healthy`; dashboard-ul tehnic poate
 fi inspectat in interfata Prometheus, fara a schimba consola operationala
+
+### 08.11.2026 - m1c extins: metrici MQTT
+
+Simulatorul IoT expune numai in reteaua interna `observability` un endpoint
+Prometheus pe portul 4180. Sunt colectate numarul telemetriilor semnate
+publicate, erorile locale, starea conexiunii mTLS si timestamp-ul ultimei
+publicari. Aplicatia expune separat rezultatul colectarilor TomTom. Aceste
+metrici nu contin payload-uri, secrete sau date personale, iar dashboard-ul
+operational afiseaza valorile live fara a schimba fluxul MQTT.
 existenta.

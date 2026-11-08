@@ -104,12 +104,16 @@ services:
         condition: service_completed_successfully
     networks:
       - iot
+      - observability
+    expose:
+      - "4180"
     volumes:
       - mosquitto-certs:/run/certs:ro
     environment:
       MQTT_HOST: mosquitto
       MQTT_PORT: 8883
       HMAC_SECRET_FILE: /run/certs/iot_hmac.secret
+      METRICS_PORT: 4180
     read_only: true
     user: "1883:1883"
     tmpfs:
@@ -142,7 +146,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "wget", "--spider", "--quiet", "http://127.0.0.1:9090/-/healthy"]
+      test: ["CMD", "wget", "--spider", "--quiet", "http://127.0.0.1:9090/prometheus/-/healthy"]
       interval: 30s
       timeout: 5s
       retries: 5

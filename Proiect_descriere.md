@@ -319,3 +319,13 @@ contorizare HTTP pe ruta si cod de raspuns. Configuratia de scrape este in
 `prometheus/prometheus.yml`, cu interval de 15 secunde. Pagina
 `observabilitate.html` ramane compatibila cu vederea demonstrativa existenta,
 iar Prometheus furnizeaza dashboard-ul tehnic real pentru metricile runtime.
+
+### 08.11.2026 - m1c extins: metrici MQTT si dashboard live
+
+Au fost adaugate metrici runtime pentru simulatorul IoT: telemetrii MQTT
+semnate publicate, erori locale de publicare, starea conexiunii brokerului si
+timestamp-ul ultimei telemetrii. Prometheus scrapa acum separat aplicatia si
+simulatorul, iar pagina `observabilitate.html` afiseaza un card cu valorile
+live citite din `/metrics`. Colectorul TomTom expune si numarul de colectari
+reusite sau esuate. Dashboard-ul este verificat cu ambele targeturi `up`,
+fara publicarea brokerului sau a endpointului simulatorului pe host.
