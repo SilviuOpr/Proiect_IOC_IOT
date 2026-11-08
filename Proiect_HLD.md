@@ -4,7 +4,8 @@ sistem: smartflow urban grid, sisteme cooperative inteligente de transport
 (c-its) si supervisory control and data acquisition (scada)  
 versiune: 5.1.0
 mediu curent: windows, node.js si server local static
-mediu planificat: docker compose pe statia hp z6
+mediu containerizat disponibil: docker compose pentru app si edge nginx
+mediu planificat: docker compose complet pe statia hp z6
 diagrama arhitecturii tinta: arhitectura_smartflow_finala.drawio
 scop: prototip academic izolat, fara comanda asupra infrastructurii reale
 
@@ -49,8 +50,10 @@ prometheus si grafana raman componente planificate sau simulate in interfata.
 
 in arhitectura tinta, statia hp z6 va rula urmatoarele servicii. numai proxy-ul
 nginx va fi accesibil din exterior; toate celelalte servicii vor fi accesibile
-doar in retele docker dedicate. in versiunea curenta, doar serverul local
-node.js este pornit efectiv.
+doar in retele docker dedicate. in versiunea locala, serverul node.js este pornit direct. profilul M1a adauga
+containerul node si proxy-ul nginx, cu reteaua app interna si expunere numai
+pe `127.0.0.1:8080`; brokerul, simulatorul si observabilitatea raman pachete
+ulterioare.
 
 ```text
                          [client de demonstratie]
@@ -259,3 +262,65 @@ validarea interlock-ului si a jurnalului din mvp1. mvp3 poate introduce
 predictie si integrare cu transportul public doar dupa anonimizare,
 monitorizarea calitatii datelor, testarea modelelor si definirea unui mod
 de revenire la reguli deterministe.
+
+## 10. jurnal de implementare
+
+### 08.11.2026 - m1a: containerizare si segmentare initiala
+
+Profilul M1a este implementat in repository prin `Dockerfile`,
+`docker-compose.yml` si `nginx/nginx.conf`. Aplicatia Node.js ruleaza
+containerizat cu imaginea curenta Node 22, utilizator non-root, filesystem read-only, capabilitati
+eliminate, `no-new-privileges`, volum separat pentru SQLite si healthcheck
+HTTP. Proxy-ul nginx pastreaza doar capabilitatile implicite necesare
+initializarii directoarelor sale temporare, dar foloseste filesystem read-only
+si `tmpfs`. Este singurul serviciu expus, pe `127.0.0.1:8080`, iar
+aplicatia ramane accesibila numai in reteaua Docker `app`.
+
+Compose defineste si retelele interne `iot` si `observability` ca pregatire
+pentru brokerul MQTT si monitorizare, fara a pretinde ca aceste servicii sunt
+deja implementate. Serverul direct continua sa foloseasca implicit
+`127.0.0.1`, iar containerul seteaza explicit `HOST=0.0.0.0`; astfel,
+pornirea existenta cu `npm start` ramane neschimbata.
+
+Au fost adaugate endpointul `/healthz`, headerele `Cache-Control: no-store` si
+`X-Content-Type-Options: nosniff`, validarea metodelor HTTP si tratarea
+controlata a URL-urilor malformate. Sintaxa Node.js, servirea paginii locale,
+healthcheck-ul HTTP si respingerea metodelor nepermise au fost verificate.
+Validarea Compose necesita un host cu Docker instalat si nu a putut fi rulata
+in mediul curent.
+
+### urmatorul pachet tehnic
+
+M1b va adauga Mosquitto cu TLS mutual 1.3, certificate individuale, ACL pe
+topic, HMAC-SHA256 si simulatorul IoT. Aceste componente vor fi conectate la
+reteaua `iot` numai dupa ce configuratia lor poate respinge explicit
+conexiunile anonime, certificatele necunoscute, topicurile nepermise si
+mesajele cu HMAC invalid.
+
+### 08.11.2026 - m1b finalizat partial operational
+
+Mosquitto ruleaza in reteaua Docker interna `iot` cu TLS mutual obligatoriu,
+`allow_anonymous false`, verificarea certificatului client si ACL pe topic.
+Certificatele de dezvoltare sunt generate local, nu sunt versionate si sunt
+copiate intr-un volum Docker cu permisiuni Linux restrictive pentru a evita
+incompatibilitatile Windows ale cheilor private montate direct.
+
+Simulatorul IoT ruleaza ca utilizator non-root, foloseste certificatul
+individual `sensor-intersection-01`, publica mesaje cu `message_id`,
+timestamp, secventa, tip, valoare, unitate, calibrare si HMAC-SHA256, iar
+topicul sau este limitat prin ACL. Healthcheck-ul brokerului verifica o
+conexiune TLS cu certificatul validatorului si hostname-ul certificatului.
+
+Validarea efectuata la 08.11.2026: stack-ul app, edge, Mosquitto si simulator
+porneste prin Compose; app si edge sunt healthy; brokerul este healthy;
+handshake-ul TLS 1.3 este valid; simulatorul a publicat telemetrie semnata.
+
+La 08.11.2026 a fost adaugat si executat
+`scripts/test-m1b-security.ps1`. Rezultatele verificate sunt: conexiunea
+anonima respinsa, subscrierea dispozitivului la un topic neautorizat respinsa
+si HMAC invalid respins dupa modificarea payload-ului. Validarea certificatului
+necunoscut ramane un test separat de adaugat, deoarece necesita generarea
+controlata a unei CA care nu este de incredere in test.
+
+Prometheus si simulatorul complet cu mai multe tipuri de senzori raman
+urmatoarele elemente M1.

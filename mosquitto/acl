@@ -1,0 +1,7 @@
+user sensor-intersection-01
+topic write smartflow/telemetry/sensor-intersection-01
+
+user telemetry-validator
+topic read smartflow/telemetry/#
+topic write smartflow/validated/#
+topic read $SYS/broker/uptime

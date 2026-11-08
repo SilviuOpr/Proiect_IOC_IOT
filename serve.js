@@ -6,6 +6,7 @@ const { createHash } = require("node:crypto");
 
 const root = path.resolve(__dirname);
 const port = Number(process.env.PORT || 4173);
+const host = process.env.HOST || "127.0.0.1";
 const tomtomKey = process.env.TOMTOM_TRAFFIC_API_KEY || process.env.TOMTOM_API_KEY || "";
 const collectorIntervalMs = Math.max(Number(process.env.TOMTOM_COLLECTOR_INTERVAL_MS || 300000), 30000);
 const dataDirectory = path.join(root, "data");
@@ -44,7 +45,11 @@ const mimeTypes = {
 };
 
 function sendJson(response, status, payload) {
-  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  response.writeHead(status, {
+    "Cache-Control": "no-store",
+    "Content-Type": "application/json; charset=utf-8",
+    "X-Content-Type-Options": "nosniff",
+  });
   response.end(JSON.stringify(payload));
 }
 
@@ -121,7 +126,25 @@ async function collectAllZones() {
 }
 
 const server = http.createServer((request, response) => {
-  const requestPath = decodeURIComponent((request.url || "/").split("?")[0]);
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    response.writeHead(405, { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8" });
+    response.end("method not allowed");
+    return;
+  }
+
+  let requestPath;
+  try {
+    requestPath = decodeURIComponent((request.url || "/").split("?")[0]);
+  } catch {
+    response.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    response.end("bad request");
+    return;
+  }
+
+  if (requestPath === "/healthz") {
+    sendJson(response, 200, { status: "ok" });
+    return;
+  }
 
   if (requestPath === "/api/tomtom/status") {
     sendJson(response, 200, {
@@ -209,13 +232,14 @@ const server = http.createServer((request, response) => {
     response.writeHead(200, {
       "Cache-Control": "no-store",
       "Content-Type": mimeTypes[extension] || "application/octet-stream",
+      "X-Content-Type-Options": "nosniff",
     });
     fs.createReadStream(filePath).pipe(response);
   });
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(`smartflow urban grid: http://127.0.0.1:${port}/`);
+server.listen(port, host, () => {
+  console.log(`smartflow urban grid: http://${host}:${port}/`);
   if (tomtomKey) {
     collectAllZones();
     setInterval(collectAllZones, collectorIntervalMs);

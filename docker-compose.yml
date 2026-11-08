@@ -1,0 +1,133 @@
+services:
+  app:
+    build:
+      context: .
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4173
+    expose:
+      - "4173"
+    networks:
+      - app
+    volumes:
+      - smartflow-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4173/healthz').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  edge:
+    image: nginx:1.27-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - edge
+      - app
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "--quiet", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  cert-init:
+    image: alpine:3.20
+    volumes:
+      - ./certs:/source:ro
+      - mosquitto-certs:/dest
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        test -f /source/ca.crt
+        test -f /source/server.key
+        cp /source/*.crt /source/*.key /source/iot_hmac.secret /dest/
+        chmod 644 /dest/*.crt
+        chmod 600 /dest/*.key /dest/iot_hmac.secret
+        chown 1883:1883 /dest/*.crt /dest/*.key
+        chown 1883:1883 /dest/iot_hmac.secret
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    depends_on:
+      cert-init:
+        condition: service_completed_successfully
+    networks:
+      - iot
+    expose:
+      - "8883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - mosquitto-certs:/mosquitto/certs:ro
+      - mosquitto-data:/mosquitto/data
+    user: "0:0"
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -p 8883 --cafile /mosquitto/certs/ca.crt --cert /mosquitto/certs/telemetry-validator.crt --key /mosquitto/certs/telemetry-validator.key -t '$$SYS/broker/uptime' -C 1 -W 5 >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  iot-simulator:
+    build:
+      context: ./iot
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      cert-init:
+        condition: service_completed_successfully
+    networks:
+      - iot
+    volumes:
+      - mosquitto-certs:/run/certs:ro
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: 8883
+      HMAC_SECRET_FILE: /run/certs/iot_hmac.secret
+    read_only: true
+    user: "1883:1883"
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+networks:
+  edge:
+  app:
+    internal: true
+  iot:
+    internal: true
+  observability:
+    internal: true
+
+volumes:
+  smartflow-data:
+  mosquitto-data:
+  mosquitto-certs:

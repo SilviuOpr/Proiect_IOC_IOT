@@ -10,6 +10,11 @@
 *.userosscache
 *.sln.docstates
 *.env
+certs/*.crt
+certs/*.key
+certs/*.csr
+certs/*.srl
+certs/*.secret
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

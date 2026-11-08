@@ -1,0 +1,7 @@
+.git
+.github
+data/*.sqlite
+*.log
+node_modules
+Dockerfile
+docker-compose.yml

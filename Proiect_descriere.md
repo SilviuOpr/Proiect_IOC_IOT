@@ -244,3 +244,65 @@ mvp1 este considerat reusit daca toate milestone-urile sunt demonstrabile,
 stiva poate fi pornita reproductibil, comenzile neautorizate sunt respinse,
 interlock-ul previne starile conflictuale, pierderea canalului nu produce o
 comanda nesigura, iar backupul poate fi restaurat in timpul limita stabilit.
+
+## 9. jurnal de progres
+
+### 08.11.2026 - m1a: containerizare si edge local
+
+Implementat fara a schimba pornirea locala existenta:
+
+- adaugat `Dockerfile` pentru serverul Node.js, cu imaginea curenta Node 22,
+  utilizator non-root si director persistent separat pentru SQLite;
+- adaugat `docker-compose.yml` cu servicii separate pentru aplicatie si edge;
+- definite retele Docker separate pentru `edge`, `app`, `iot` si
+  `observability`, cu retelele interne pregatite pentru pachetele urmatoare;
+- adaugat proxy nginx care expune numai `127.0.0.1:8080` si nu publica direct
+  portul aplicatiei;
+- activate filesystem read-only, `tmpfs`, `cap_drop: ALL` pentru aplicatie,
+  `no-new-privileges` si healthcheck-uri pentru aplicatie si edge; nginx
+  pastreaza capabilitatile implicite necesare initializarii cache-ului sau
+  read-only;
+- adaugat endpoint-ul local `/healthz`, validarea metodelor HTTP si headere
+  de protectie fara cache si `nosniff`;
+- validat serverul direct cu verificare de sintaxa Node.js, healthcheck HTTP,
+  servire pagina principala si respingerea metodelor nepermise;
+- verificarea efectiva `docker compose config` ramane de executat pe o
+  masina cu Docker instalat.
+
+### urmatorul pas
+
+M1b: broker Mosquitto cu TLS mutual, certificate individuale, ACL pe topic,
+HMAC pentru mesaje, simulator IoT si teste pentru conexiuni anonime,
+certificate necunoscute si mesaje cu integritate invalida.
+
+### 08.11.2026 - m1b: broker MQTT si simulator IoT
+
+Implementat si pornit local:
+
+- Mosquitto 2 cu listener TLS pe portul intern 8883, fara conexiuni anonime;
+- CA de dezvoltare si certificate separate pentru broker, simulator si
+  validator, generate prin `scripts/generate-dev-certs.ps1`;
+- ACL explicit pentru topicul de telemetrie al dispozitivului si topicurile
+  validatorului;
+- simulator IoT Node.js containerizat, non-root, cu mTLS si HMAC-SHA256;
+- secretul HMAC si cheile private sunt pastrate in volume Docker, cu
+  permisiuni Linux restrictive; certificatele sursa raman ignorate de Git;
+- healthcheck MQTT verificat prin client certificat si TLS hostname
+  verification;
+- simulatorul a publicat cu succes telemetrie semnata pe topicul autorizat;
+- problemele de permisiuni specifice bind-mount-urilor Windows au fost
+  rezolvate prin serviciul `cert-init`, fara a expune portul MQTT pe host.
+
+### 08.11.2026 - m1b: teste negative de securitate
+
+Adaugat `scripts/test-m1b-security.ps1`, executat pe stack-ul Compose activ.
+Testul confirma ca:
+
+- conexiunea MQTT anonima este respinsa;
+- certificatul dispozitivului nu poate subscrie la topicul validatorului;
+- modificarea unei valori dupa calcularea HMAC este respinsa de verificarea
+  constanta a semnaturii.
+
+Starea M1: M1a si M1b sunt implementate local, inclusiv testele negative
+pentru conexiuni anonime, ACL si HMAC. Prometheus si simulatorul complet cu
+mai multe tipuri de senzori raman de finalizat in cadrul M1.

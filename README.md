@@ -21,7 +21,7 @@ autentificare cu json web token (jwt) si control de acces bazat pe roluri
 | milestone | statut | ce este demonstrabil acum | ce lipseste pentru acceptarea completa |
 |---|---|---|---|
 | m0 | finalizat | arhitectura, riscuri, senzori, segmentare si documentatie | validare formala finala a livrabilului |
-| m1 | partial | server local, interfata si modelul de retea documentat | docker, mosquitto real cu mtls, nginx, prometheus, simulator iot |
+| m1 | partial | server local, interfata, Docker Compose pentru app + edge si healthcheck-uri | mosquitto real cu mtls, prometheus, simulator iot |
 | m2 | partial | consola de comanda, management by exception, status si audit demonstrativ | fastapi real, login, jwt, rbac si audit persistent |
 | m3 | partial | rerutare OSRM pe calea bucuresti, bulevardul saturn si strada carpatilor | vms real, glosa, radar pietoni si prag demonstrat de 200 m |
 | m4a | demonstratie frontend | evp, interlock si override simulate | comenzi backend reale, confirmare si jurnal persistent |
@@ -31,8 +31,8 @@ autentificare cu json web token (jwt) si control de acces bazat pe roluri
 
 concluzie: proiectul este acum un prototip frontend demonstrabil, cu partea
 de harta si rerutare reala prin OSRM. nu este inca o stiva iot operationala.
-pentru progresul cel mai valoros, urmatorul pas este m1 real: docker compose,
-mosquitto cu certificate mtls de dezvoltare, simulator si healthcheck-uri.
+pentru progresul cel mai valoros, urmatorul pas este m1b: mosquitto cu
+certificate mtls de dezvoltare, simulator si healthcheck-uri.
 
 ## cerinte
 
@@ -85,6 +85,63 @@ npm start
 ```
 
 aplicatia va fi disponibila la `http://127.0.0.1:5000/`.
+
+### pornire prin Docker Compose
+
+Pachetul M1a include un container pentru serverul Node si un proxy nginx pe o
+retea edge separata. containerul aplicatiei nu publica portul pe host, iar
+nginx expune doar `127.0.0.1:8080`. imaginea ruleaza non-root, cu filesystem
+read-only, capabilitati eliminate si un volum separat pentru cache-ul SQLite.
+
+```powershell
+docker compose up --build
+```
+
+aplicatia este disponibila la `http://127.0.0.1:8080/`. verifica starea
+containerelor cu:
+
+```powershell
+docker compose ps
+Invoke-WebRequest http://127.0.0.1:8080/healthz -UseBasicParsing
+```
+
+oprirea pastrand datele SQLite:
+
+```powershell
+docker compose down
+```
+
+Pachetul M1b include acum Mosquitto cu mTLS, certificate de dezvoltare si
+simulatorul IoT. genereaza certificatele o singura data in PowerShell:
+
+```powershell
+.\scripts\generate-dev-certs.ps1
+docker compose up --build -d
+docker compose ps
+```
+
+certificatele sunt ignorate de Git si raman doar in directorul local `certs`.
+brokerul asculta numai in reteaua Docker interna, pe portul TLS 8883; nu
+publica portul MQTT pe host. simulatorul ruleaza non-root si publica
+telemetrie HMAC pe topicul autorizat.
+
+testele negative M1b pot fi rulate cu stack-ul pornit:
+
+```powershell
+.\scripts\test-m1b-security.ps1
+```
+
+scriptul verifica respingerea conexiunilor anonime, ACL-ul pentru topicuri si
+detectia unui HMAC invalid dupa modificarea payload-ului.
+
+pentru oprirea completa:
+
+```powershell
+docker compose down
+```
+
+nu folosi certificate de dezvoltare in productie; acestea trebuie inlocuite
+cu certificate emise de o autoritate controlata si cu rotire/revocare.
 
 ## utilizarea interfetei principale
 
@@ -285,6 +342,7 @@ rezultatele sunt afisate in status si in jurnalul operational.
 - `index.html` - interfata principala de operare;
 - `test.html` - pagina de testare a scenariilor;
 - `serve.js` - server static local fara dependinte;
+- `Dockerfile`, `docker-compose.yml` si `nginx/nginx.conf` - profilul containerizat M1a;
 - `package.json` - comanda `npm start`;
 - `proiect_hld.md` - documentul de arhitectura tehnica;
 - `proiect_descriere.md` - descrierea proiectului si milestone-urile;
@@ -302,7 +360,8 @@ nu sunt implementate inca:
 - certificate mtls generate si validate de un serviciu real;
 - persistenta intr-o baza de date;
 - conectarea la senzori fizici;
-- failover real intre servicii.
+- failover real intre servicii;
+- brokerul MQTT, certificatele mTLS si simulatorul IoT (pachetul M1b).
 
 aceste elemente sunt descrise in documentele de arhitectura si pot fi adaugate in etapele urmatoare fara schimbarea fluxului principal al interfetei.
 
