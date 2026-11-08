@@ -219,7 +219,20 @@ limitat si verificat inainte de demonstratia finala.
 | m4c | grafana, audit complet si failover | recuperarea este masurata si jurnalizata |
 | m5 | demonstratie finala si raport | sunt prezentate atacul blocat, recuperarea, backupul restaurat si limitele cunoscute |
 
-### 7.1 pachete interne de implementare
+### 7.1 status curent al milestone-urilor - 08.11.2026
+
+| milestone | status curent | progres estimat | diferenta fata de criteriul complet |
+| :--- | :--- | :---: | :--- |
+| m0 | finalizat | 100% | ramane doar validarea formala |
+| m1 | aproape finalizat | 90% | lipseste testul CA necunoscuta si inchiderea formala |
+| m2 | inceput, auth API si frontend partial | 45% | lipsesc persistenta utilizatorilor/auditului si integrarea completa C2 |
+| m3 | partial demonstrativ | 30% | lipsesc VMS, glosa, radar si pragul de 200 m end-to-end |
+| m4a | demonstratie frontend | 25% | lipsesc comenzile backend si confirmarea persistenta |
+| m4b | demonstratie frontend | 20% | lipsesc validarea si izolarea reala a dispozitivului |
+| m4c | demonstratie frontend | 15% | lipsesc Grafana, auditul complet si masurarea RTO/RPO |
+| m5 | nepornit | 0% | lipseste integrarea, demonstrarea si raportul final |
+
+### 7.2 pachete interne de implementare
 
 pentru livrarea intermediara, m1 si m2 sunt impartite in pachete
 demonstrabile:
@@ -347,4 +360,32 @@ publicate, erorile locale, starea conexiunii mTLS si timestamp-ul ultimei
 publicari. Aplicatia expune separat rezultatul colectarilor TomTom. Aceste
 metrici nu contin payload-uri, secrete sau date personale, iar dashboard-ul
 operational afiseaza valorile live fara a schimba fluxul MQTT.
-existenta.
+
+### 08.11.2026 - verificare de calendar si pregatire pentru M2
+
+Calendarul indica M2 la 08.11.2026. M1 este considerat operational aproape
+complet: Compose, nginx, Mosquitto cu mTLS, ACL, HMAC, simulatorul IoT,
+Prometheus si metricile live sunt verificate; ramane testul CA necunoscuta si
+inchiderea formala. Elementele existente din M2 sunt doar consola C2,
+management by exception, statusuri, alerte si audit demonstrativ. Urmatorul
+pachet tehnic este M2a: API real, autentificare, JWT cu expirare, RBAC,
+validarea dispozitivului si audit persistent. Rutarea OSRM din M3 ramane o
+capabilitate frontend demonstrativa, nu implementarea completa VMS/glosa/radar.
+
+### 08.11.2026 - m2a: autentificare si RBAC minim
+
+Pentru a incepe M2 fara a schimba configuratia curenta, serverul Node expune
+un flux de autentificare configurabil prin mediu. `POST /api/auth/login`
+emite tokenuri HS256 cu expirare de 15 minute, `GET /api/auth/me` verifica
+semnatura si expirarea, iar `GET /api/c2/status` cere un rol valid dintre
+`admin`, `operator` si `viewer`. Credentialele sunt furnizate prin
+`AUTH_USERS_JSON` sub forma de digest SHA-256, iar secretul de semnare este
+`AUTH_JWT_SECRET`; daca autentificarea nu este configurata, endpointul de
+login raspunde explicit cu `503`, fara utilizator implicit.
+
+Jurnalul de audit al procesului retine numai evenimentul, utilizatorul si
+motivul tehnic, fara parole sau tokenuri. Validarea locala a demonstrat
+respingerea accesului fara token, login valid, verificarea identitatii,
+autorizarea rolului `operator` si respingerea unei parole gresite. Pentru
+acceptarea completa M2 mai sunt necesare stocarea persistenta, integrarea
+consolei C2 si audit persistent.

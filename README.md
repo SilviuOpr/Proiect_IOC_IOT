@@ -21,18 +21,18 @@ autentificare cu json web token (jwt) si control de acces bazat pe roluri
 | milestone | statut | ce este demonstrabil acum | ce lipseste pentru acceptarea completa |
 |---|---|---|---|
 | m0 | finalizat | arhitectura, riscuri, senzori, segmentare si documentatie | validare formala finala a livrabilului |
-| m1 | in progres | Docker Compose, nginx, Mosquitto cu mTLS, simulator IoT, Prometheus si healthcheck-uri | validare finala CA necunoscut, metrici MQTT/telemetrie acceptata-respinsa si inchiderea milestone-ului |
-| m2 | partial | consola de comanda, management by exception, status si audit demonstrativ | fastapi real, login, jwt, rbac si audit persistent |
-| m3 | partial | rerutare OSRM pe calea bucuresti, bulevardul saturn si strada carpatilor | vms real, glosa, radar pietoni si prag demonstrat de 200 m |
-| m4a | demonstratie frontend | evp, interlock si override simulate | comenzi backend reale, confirmare si jurnal persistent |
+| m1 | aproape finalizat | Docker Compose, nginx, Mosquitto cu mTLS, simulator IoT, Prometheus, metrici si healthcheck-uri | test CA necunoscuta si inchidere formala |
+| m2 | inceput, auth API si frontend partial | consola C2, login, token HS256, RBAC minim, status si audit in memorie | persistenta utilizatorilor/auditului si integrarea completa C2 |
+| m3 | partial demonstrativ | rerutare OSRM pe traseele configurate | VMS real, glosa, radar pietoni si prag de 200 m end-to-end |
+| m4a | demonstratie frontend | EVP, interlock si override simulate | comenzi backend reale, confirmare si jurnal persistent |
 | m4b | demonstratie frontend | accident si izolare senzor suspect simulate | validare telemetrie reala, redundanta si izolarea dispozitivului |
-| m4c | demonstratie frontend | failover logic si jurnal local simulate | grafana, metrici, audit persistent si masurare rto/rpo |
+| m4c | demonstratie frontend | failover logic si jurnal local simulate | Grafana, metrici, audit persistent si masurare RTO/RPO |
 | m5 | nepornit | scenariile pot fi prezentate vizual | stiva completa, atac blocat end-to-end, backup restore si raport final |
 
 concluzie: proiectul este acum un prototip frontend demonstrabil, cu partea
-de harta si rerutare reala prin OSRM. nu este inca o stiva iot operationala.
-pentru progresul cel mai valoros, urmatorul pas este m1b: mosquitto cu
-certificate mtls de dezvoltare, simulator si healthcheck-uri.
+de harta si rerutare reala prin OSRM si o stiva IoT locala operationala pentru
+M1. M1 este aproape inchis, iar urmatorul pas cu cea mai mare valoare este
+M2a: API real, login, JWT, RBAC si audit persistent.
 
 ## cerinte
 
@@ -166,6 +166,25 @@ http://127.0.0.1:8080/prometheus/
 Pagina [observabilitate.html](./observabilitate.html) afiseaza suplimentar un
 card cu metricile runtime citite live. Endpoints-urile interne nu sunt
 publicate direct pe host.
+
+### Autentificare M2
+
+Autentificarea este configurabila numai prin variabile de mediu. Exemplul
+foloseste un digest SHA-256 al parolei, nu parola in clar:
+
+```powershell
+$env:AUTH_JWT_SECRET="secret-local-lung"
+$env:AUTH_USERS_JSON='{"operator":{"passwordSha256":"digest-sha256","role":"operator"}}'
+```
+
+Fluxul API este:
+
+- `POST /api/auth/login` cu `{ "username": "...", "password": "..." }`;
+- `GET /api/auth/me` cu header `Authorization: Bearer ...`;
+- `GET /api/c2/status` pentru rolul `admin`, `operator` sau `viewer`.
+
+Tokenul expira dupa 15 minute. Daca utilizatorii nu sunt configurati,
+autentificarea răspunde explicit cu `503`; nu există utilizator implicit.
 
 pentru oprirea completa:
 

@@ -204,6 +204,19 @@ certificare juridica sau operationala.
 | m4c | dupa m4b | parte din m4 | grafana, audit complet si failover; recuperarea este masurata |
 | m5 | 06/13.12.2026 | 2.0 p | prezentare live pe hp z6; atac blocat, scenariu de urgenta, restaurare backup, recuperare si raport final |
 
+### status curent la 08.11.2026
+
+| milestone | status curent | progres estimat | urmatorul pas |
+| :--- | :--- | :---: | :--- |
+| m0 | finalizat | 100% | doar validare formala daca este necesara |
+| m1 | aproape finalizat | 90% | test CA necunoscut si inchidere formala |
+| m2 | inceput, auth API si frontend partial | 45% | persistenta utilizatorilor/auditului si integrarea completa C2 |
+| m3 | partial demonstrativ | 30% | VMS, glosa, radar pietoni si prag de 200 m |
+| m4a | demonstratie frontend | 25% | backend EVP, interlock si override cu confirmare |
+| m4b | demonstratie frontend | 20% | validare telemetrie, redundanta si izolare reala |
+| m4c | demonstratie frontend | 15% | Grafana, audit complet si masurare failover |
+| m5 | nepornit | 0% | integrarea finala, atac blocat, restore si raport |
+
 ## 6. scenariul demonstratiei finale
 
 1. se porneste stiva dintr-o configuratie curata si se verifica healthcheck-
@@ -329,3 +342,33 @@ simulatorul, iar pagina `observabilitate.html` afiseaza un card cu valorile
 live citite din `/metrics`. Colectorul TomTom expune si numarul de colectari
 reusite sau esuate. Dashboard-ul este verificat cu ambele targeturi `up`,
 fara publicarea brokerului sau a endpointului simulatorului pe host.
+
+### 08.11.2026 - verificare progres M1-M5
+
+La verificarea calendarului s-a confirmat ca data planificata pentru M2 este
+08.11.2026, deci urmatorul obiectiv este trecerea la M2, nu extinderea
+suplimentara a M1. M1 este operational aproape complet, dar ramane deschis
+testul cu o CA necunoscuta si inchiderea formala. M2 are deja consola C2,
+management by exception, statusuri, alerte si audit demonstrativ, dar nu are
+inca API FastAPI, login, JWT, RBAC si audit persistent. M3 are rutare OSRM
+functionala si trasee demonstrative, fara VMS, glosa, radar pietoni sau pragul
+de coada de 200 m implementat end-to-end. M4a-M4c exista doar la nivel de
+scenarii frontend, iar M5 nu a inceput.
+
+### 08.11.2026 - m2a: autentificare si RBAC minim
+
+Serverul Node existent include acum un prim flux real M2a, fara dependinte noi:
+
+- `POST /api/auth/login` emite un token HS256 cu expirare de 15 minute;
+- utilizatorii sunt configurati prin `AUTH_USERS_JSON`, iar parolele sunt
+  comparate prin digest SHA-256 si comparatie in timp constant;
+- `GET /api/auth/me` valideaza tokenul Bearer, semnatura si expirarea;
+- `GET /api/c2/status` aplica RBAC pentru rolurile `admin`, `operator` si
+  `viewer`;
+- evenimentele de autentificare si autorizare sunt pastrate temporar in
+  jurnalul procesului, fara tokenuri sau parole.
+
+Testarea locala a confirmat acces neautentificat respins, login valid,
+identitate validata, acces C2 permis pentru `operator` si parola incorecta
+respinsa. Persistenta utilizatorilor si auditului, plus integrarea completa a
+consolei C2, raman pentru urmatorul pachet M2.

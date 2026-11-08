@@ -2,17 +2,20 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
-const { createHash } = require("node:crypto");
+const { createHash, createHmac, timingSafeEqual, randomBytes } = require("node:crypto");
 
 const root = path.resolve(__dirname);
 const port = Number(process.env.PORT || 4173);
 const host = process.env.HOST || "127.0.0.1";
 const tomtomKey = process.env.TOMTOM_TRAFFIC_API_KEY || process.env.TOMTOM_API_KEY || "";
+const jwtSecret = process.env.AUTH_JWT_SECRET || randomBytes(32).toString("base64url");
+const authUsers = loadAuthUsers();
 const collectorIntervalMs = Math.max(Number(process.env.TOMTOM_COLLECTOR_INTERVAL_MS || 300000), 30000);
 const dataDirectory = path.join(root, "data");
 const startedAt = process.hrtime.bigint();
 const requestCounts = new Map();
 const tomtomCollectionCounts = { success: 0, failure: 0 };
+const authAudit = [];
 fs.mkdirSync(dataDirectory, { recursive: true });
 const database = new DatabaseSync(path.join(dataDirectory, "tomtom.sqlite"));
 database.exec(`
@@ -58,6 +61,68 @@ function sendJson(response, status, payload) {
 
 function prometheusLabel(value) {
   return String(value).replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n");
+}
+
+function loadAuthUsers() {
+  if (!process.env.AUTH_USERS_JSON) return new Map();
+  try {
+    const users = JSON.parse(process.env.AUTH_USERS_JSON);
+    return new Map(Object.entries(users).map(([username, user]) => [username, user]));
+  } catch {
+    throw new Error("AUTH_USERS_JSON must be valid JSON");
+  }
+}
+
+function base64Url(value) {
+  return Buffer.from(value).toString("base64url");
+}
+
+function createAccessToken(username, role) {
+  const header = base64Url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = base64Url(JSON.stringify({
+    sub: username,
+    role,
+    iat: Math.floor(Date.now() / 1000),
+    exp: Math.floor(Date.now() / 1000) + 900,
+  }));
+  const unsigned = `${header}.${payload}`;
+  const signature = createHmac("sha256", jwtSecret).update(unsigned).digest("base64url");
+  return `${unsigned}.${signature}`;
+}
+
+function verifyAccessToken(request) {
+  const authorization = request.headers.authorization || "";
+  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const unsigned = `${parts[0]}.${parts[1]}`;
+  const expected = createHmac("sha256", jwtSecret).update(unsigned).digest();
+  const received = Buffer.from(parts[2], "base64url");
+  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    if (!payload.sub || !payload.role || !Number.isInteger(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+function recordAuthEvent(event, username, detail) {
+  authAudit.push({ event, username: username || "anonymous", detail, timestamp: new Date().toISOString() });
+  if (authAudit.length > 100) authAudit.shift();
+}
+
+function readRequestBody(request) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    request.on("data", (chunk) => {
+      body += chunk;
+      if (body.length > 4096) reject(new Error("request body too large"));
+    });
+    request.on("end", () => resolve(body));
+    request.on("error", reject);
+  });
 }
 
 function renderMetrics() {
@@ -157,18 +222,12 @@ async function collectAllZones() {
   }
 }
 
-const server = http.createServer((request, response) => {
+const server = http.createServer(async (request, response) => {
   let requestPath = "/";
   response.on("finish", () => {
     const key = `${requestPath}|${response.statusCode}`;
     requestCounts.set(key, (requestCounts.get(key) || 0) + 1);
   });
-
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    response.writeHead(405, { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8" });
-    response.end("method not allowed");
-    return;
-  }
 
   try {
     requestPath = decodeURIComponent((request.url || "/").split("?")[0]);
@@ -178,8 +237,82 @@ const server = http.createServer((request, response) => {
     return;
   }
 
+  const allowedMethod = requestPath === "/api/auth/login"
+    ? request.method === "POST"
+    : request.method === "GET" || request.method === "HEAD";
+  if (!allowedMethod) {
+    response.writeHead(405, {
+      Allow: requestPath === "/api/auth/login" ? "POST" : "GET, HEAD",
+      "Content-Type": "text/plain; charset=utf-8",
+    });
+    response.end("method not allowed");
+    return;
+  }
+
   if (requestPath === "/healthz") {
     sendJson(response, 200, { status: "ok" });
+    return;
+  }
+
+  if (requestPath === "/api/auth/login") {
+    if (request.method !== "POST") {
+      response.writeHead(405, { Allow: "POST", "Content-Type": "application/json; charset=utf-8" });
+      response.end(JSON.stringify({ error: "method not allowed" }));
+      return;
+    }
+    if (!authUsers.size) {
+      sendJson(response, 503, { error: "autentificarea nu este configurata" });
+      return;
+    }
+    let credentials;
+    try {
+      credentials = JSON.parse(await readRequestBody(request));
+    } catch {
+      sendJson(response, 400, { error: "body JSON invalid" });
+      return;
+    }
+    const username = typeof credentials.username === "string" ? credentials.username : "";
+    const password = typeof credentials.password === "string" ? credentials.password : "";
+    const user = authUsers.get(username);
+    const passwordDigest = createHash("sha256").update(password).digest("hex");
+    const expectedPassword = typeof user?.passwordSha256 === "string" ? Buffer.from(user.passwordSha256) : Buffer.alloc(0);
+    const receivedPassword = Buffer.from(passwordDigest);
+    const passwordMatches = expectedPassword.length === receivedPassword.length
+      && timingSafeEqual(receivedPassword, expectedPassword);
+    if (!user || passwordMatches === false) {
+      recordAuthEvent("login_failed", username, "credentials_rejected");
+      sendJson(response, 401, { error: "credentiale invalide" });
+      return;
+    }
+    const token = createAccessToken(username, user.role);
+    recordAuthEvent("login_succeeded", username, "token_issued");
+    sendJson(response, 200, { accessToken: token, tokenType: "Bearer", expiresIn: 900, role: user.role });
+    return;
+  }
+
+  if (requestPath === "/api/auth/me") {
+    const identity = verifyAccessToken(request);
+    if (!identity) {
+      recordAuthEvent("authorization_failed", "", "invalid_or_expired_token");
+      sendJson(response, 401, { error: "autentificare necesara" });
+      return;
+    }
+    sendJson(response, 200, { username: identity.sub, role: identity.role, expiresAt: identity.exp });
+    return;
+  }
+
+  if (requestPath === "/api/c2/status") {
+    const identity = verifyAccessToken(request);
+    if (!identity || !["admin", "operator", "viewer"].includes(identity.role)) {
+      recordAuthEvent("authorization_failed", identity?.sub, "c2_status_denied");
+      sendJson(response, 403, { error: "acces interzis" });
+      return;
+    }
+    sendJson(response, 200, {
+      role: identity.role,
+      services: { app: "healthy", mosquitto: "healthy", prometheus: "healthy" },
+      auditEvents: authAudit.length,
+    });
     return;
   }
 
