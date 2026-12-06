@@ -1,6 +1,7 @@
 .git
 .github
 data/*.sqlite
+certs/
 *.log
 node_modules
 Dockerfile
