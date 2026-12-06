@@ -195,14 +195,14 @@ certificare juridica sau operationala.
 
 | milestone | data limita | punctaj | livrabil si criteriu de acceptare |
 | :--- | :--- | :--- | :--- |
-| m0 | 18.10.2026 | 2.0 p | propunere, arhitectura c2, matrice senzori, structura repository, inventar de active si riscuri |
-| m1 | 01.11.2026 | 1.5 p | docker, mosquitto cu mtls, nginx, prometheus si simulator iot; certificatele necunoscute, conexiunile mqtt anonime, acl si hmac invalid sunt respinse |
-| m2 | 08.11.2026 | 1.5 p | consola web c2, management by exception si login iam; jwt si rbac sunt verificate in api |
-| m3 | 15.11.2026 | 1.5 p | rerutare vms la coada de 200 m, glosa si radar pietoni; comenzile conflictuale sunt blocate |
+| m0 | 18.10.2026 | propunere, arhitectura c2, matrice senzori, structura repository, inventar de active si riscuri |
+| m1 | 01.11.2026 | docker, mosquitto cu mtls, nginx, prometheus si simulator iot; certificatele necunoscute, conexiunile mqtt anonime, acl si hmac invalid sunt respinse |
+| m2 | 08.11.2026 | consola web c2, management by exception si login iam; jwt si rbac sunt verificate in api |
+| m3 | 15.11.2026 | rerutare vms la coada de 200 m, glosa si radar pietoni; comenzile conflictuale sunt blocate |
 | m4a | 22.11.2026 | parte din m4 | evp, interlock si override; comenzile conflictuale sunt blocate |
 | m4b | dupa m4a | parte din m4 | detectie accident si validare de plauzibilitate; valorile suspecte sunt izolate |
 | m4c | dupa m4b | parte din m4 | grafana, audit complet si failover; recuperarea este masurata |
-| m5 | 06/13.12.2026 | 2.0 p | prezentare live pe hp z6; atac blocat, scenariu de urgenta, restaurare backup, recuperare si raport final |
+| m5 | 06/13.12.2026 | prezentare live pe hp z6; atac blocat, scenariu de urgenta, restaurare backup, recuperare si raport final |
 
 ### status curent la 08.11.2026
 
